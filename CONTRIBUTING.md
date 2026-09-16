@@ -18,9 +18,19 @@ Then open <http://localhost:8000>. Any static file server works.
 
 ## Checks
 
-There is no automated test suite. Before pushing, open the page in a
-desktop browser and on a phone, drag on the canvas, and try each control in
-the menu. Tilt and shake need a real device.
+<!-- CHECKS:START -->
+Every push and pull request runs these checks in GitHub Actions
+([`.github/workflows/checks.yml`](.github/workflows/checks.yml)), and every release has passed them.
+To run one yourself, use the same commands from the directory shown.
+
+**site** (Node.js 22, from the repository root):
+
+Every local file a page refers to exists, every script (inline or not) parses, and the Worker configuration deploys in a dry run with `npx wrangler@4 deploy --dry-run`; the script is in the workflow.
+
+<!-- CHECKS:END -->
+
+Before pushing, also open the page in a desktop browser and on a phone, drag on
+the canvas, and try each control in the menu. Tilt and shake need a real device.
 
 ## Before you open a pull request
 
