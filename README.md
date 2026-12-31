@@ -35,7 +35,7 @@ can heat them with a touch or a mouse drag, change the colours and the physics
 from a side panel, and on a phone, tilt the device to pour the wax around.
 
 It is one HTML file with no libraries and no build step. The blobs are metaballs
-drawn by a WebGL fragment shader. It runs live at
+drawn by a WebGPU fragment shader, or by WebGL where there is no WebGPU. It runs live at
 [lava-lamp.geoffmyers.com](https://lava-lamp.geoffmyers.com).
 
 ## Screenshots
@@ -78,7 +78,9 @@ These were captured in headless Chromium, which draws WebGL in software.
 
 ## Requirements
 
-- A browser with **WebGL** (any current desktop or mobile browser).
+- A browser with **WebGPU** or **WebGL** (any current desktop or mobile browser).
+  WebGPU also needs the page served over HTTPS or from `localhost`; otherwise the
+  lamp uses WebGL.
 - For tilt and shake: a phone or tablet with motion sensors, and the page served
   over **HTTPS** (browsers only expose device motion to secure pages; iOS also
   asks for permission).
@@ -112,6 +114,12 @@ The **☰** button at the top right opens the side panel:
 | Palette | The eight colour schemes |
 | Physics | Viscosity, Gravity, Buoyancy, Heat Source, Cooling Rate, Blob Repulsion, Wobble, Gyro Sensitivity, Touch Force, Touch Radius |
 | Display | Blob Field Strength and Glow Intensity |
+
+The credits at the bottom of the panel name the renderer in use. Add
+`?renderer=webgl` to the address to use WebGL even where WebGPU works.
+
+If the system asks for reduced motion, or after **Pause Animation**, the lamp
+stays still and moves only while you touch it.
 
 Nothing is saved: reloading the page, or **Reset Simulation**, returns every
 setting to its default.
@@ -154,6 +162,7 @@ single full-screen quad; a second, 2D canvas on top adds a few drifting motes.
 | `_headers` | Security headers, including the Content-Security-Policy |
 | `wrangler.toml` | Cloudflare Worker name, custom domain and asset directory |
 | `.assetsignore` | Files Wrangler must not publish |
+| `tests/` | Browser test of the animation, touch and both renderers |
 | `docs/` | README icon and screenshots |
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for the shader, the physics step and the
@@ -164,6 +173,7 @@ coordinate systems.
 - Set in [Outfit](https://fonts.google.com/specimen/Outfit), served by Google
   Fonts under the SIL Open Font License.
 - Built on the browser's
+  [WebGPU](https://developer.mozilla.org/en-US/docs/Web/API/WebGPU_API),
   [WebGL](https://developer.mozilla.org/en-US/docs/Web/API/WebGL_API) and
   [Device Orientation](https://developer.mozilla.org/en-US/docs/Web/API/Device_orientation_events)
   APIs; no libraries.

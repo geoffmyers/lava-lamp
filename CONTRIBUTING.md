@@ -29,6 +29,11 @@ Every local file a page refers to exists, every script (inline or not) parses, a
 
 <!-- CHECKS:END -->
 
+`tests/animation.mjs` drives the page in WebKit and Chromium with
+[Playwright](https://playwright.dev/); its header says how to run it. The WebGPU
+suites need a real GPU. A change to one shader belongs in the other too, and the
+`recovery` suite compares their pictures.
+
 Before pushing, also open the page in a desktop browser and on a phone, drag on
 the canvas, and try each control in the menu. Tilt and shake need a real device.
 

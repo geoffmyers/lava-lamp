@@ -1,12 +1,16 @@
 # Architecture
 
 The whole app is `index.html`. Its script has six parts, in file order: canvas
-sizing, the menu, palettes and sliders, motion sensors, the WebGL program, and
+sizing, the menu, palettes and sliders, motion sensors, the renderers, and
 the simulation and render loop.
 
 ## Frame loop
 
-`render()` runs once per animation frame:
+`frame()` runs once per animation frame, calls `render()`, and schedules the next
+frame while the lamp should move. It stops when the page is hidden, when the GPU
+is lost, and when the lamp is paused and not being touched; `kickLoop()` restarts
+it. `render()` takes no argument, because `requestAnimationFrame` would fill it
+with a timestamp. It does this:
 
 1. **Touch.** While a pointer is down, every blob within the touch radius
    (12 % of the shorter screen side × *Touch Radius*) gains heat, is pushed
@@ -27,18 +31,33 @@ the simulation and render loop.
    - Walls: the sides push blobs back in; the floor and ceiling bounce them,
      warming them at the floor and cooling them at the ceiling.
    - Motion: velocity is multiplied by *Viscosity* (damping), then applied.
-5. **Uniforms.** The palette, pointer, sliders and every blob's `(x, y, r, t)`
-   go to the shader, which draws one full-screen quad.
-6. **Overlay.** A 2D canvas above the WebGL canvas draws twelve faint drifting
+5. **Scene.** The palette, pointer, sliders and every blob's `(x, y, r, t)`
+   are packed into one `Float32Array` (`packScene`) for the renderer, which draws one full-screen quad.
+6. **Overlay.** A 2D canvas above the lamp's canvas draws twelve faint drifting
    motes.
 
 Nothing uses the frame time, so the simulation runs faster on a high-refresh
 display.
 
+## Renderers
+
+`startRenderer()` tries WebGPU first, then WebGL, then shows a message. Both
+renderers draw the same packed scene with the same shader, written once in WGSL
+and once in GLSL; a change to one belongs in the other.
+
+- **WebGPU** is used only once it has drawn a frame without a validation error,
+  since most WebGPU errors otherwise leave a black canvas and no exception. A
+  lost device is replaced, after the page is visible again if it was hidden.
+  After three losses the lamp stays on WebGL.
+- **WebGL** rebuilds its program when the browser restores a lost context.
+
+A canvas keeps the first kind of context it gives out, so each start makes a new
+canvas inside `#stage`, which holds the touch and mouse listeners.
+
 ## The shader
 
 The fragment shader works in CSS pixels: it divides `gl_FragCoord` by the device
-pixel ratio, so blob positions from the simulation need no conversion.
+pixel ratio (WGSL's `position`, which already runs downward), so blob positions from the simulation need no conversion.
 
 For each pixel it:
 
@@ -59,7 +78,7 @@ WebGL 1 has no dynamic loop bounds, so the loop runs to the constant 64
 ## Sizing
 
 `resize()` sets both canvases' backing stores to the window size × the device
-pixel ratio, capped at 3, and updates the WebGL viewport. The starting blob
+pixel ratio, capped at 3. The starting blob
 count is the window area ÷ 28 000 px², at least 14, so a phone gets fewer blobs
 than a desktop monitor.
 

@@ -183,16 +183,16 @@ background: rgba(0,0,0,0.5); z-index: 190; opacity: 0; pointer-events: none; tra
 }
 .gyro-toast-overlay.visible { opacity: 1; pointer-events: auto; }
 
-.webgl-fallback {
+.gpu-fallback {
 display: none; position: fixed; inset: 0; z-index: 300;
 align-items: center; justify-content: center; text-align: center;
 background: #0a0a0f; color: rgba(255,255,255,0.75); padding: 32px;
 }
-.webgl-fallback.visible { display: flex; }
-.webgl-fallback-inner { max-width: 360px; }
-.webgl-fallback h2 { font-weight: 400; font-size: 20px; margin-bottom: 12px; color: rgba(255,255,255,0.9); }
-.webgl-fallback p { font-size: 13px; line-height: 1.7; color: rgba(255,255,255,0.5); }
-.webgl-fallback a { color: rgba(255,255,255,0.75); }
+.gpu-fallback.visible { display: flex; }
+.gpu-fallback-inner { max-width: 360px; }
+.gpu-fallback h2 { font-weight: 400; font-size: 20px; margin-bottom: 12px; color: rgba(255,255,255,0.9); }
+.gpu-fallback p { font-size: 13px; line-height: 1.7; color: rgba(255,255,255,0.5); }
+.gpu-fallback a { color: rgba(255,255,255,0.75); }
 
 .gh-corner-link {
 position: fixed; bottom: 16px; left: 16px; z-index: 100;
@@ -224,19 +224,17 @@ outline: 2px solid rgba(255,255,255,0.8); outline-offset: 2px;
 </head>
 <body>
 
-<canvas id="gl"></canvas>
+<div id="stage"></div>
 <canvas id="overlay"></canvas>
 
-<div class="webgl-fallback" id="webglFallback" role="alert">
-  <div class="webgl-fallback-inner">
-    <h2>WebGL isn't available</h2>
+<div class="gpu-fallback" id="gpuFallback" role="alert">
+  <div class="gpu-fallback-inner">
+    <h2>This lamp needs WebGPU or WebGL</h2>
     <p>
-      This lava lamp is drawn entirely by a WebGL fragment shader, and your
-      browser couldn't create a WebGL context — it may be disabled, or your
-      device/browser may not support it. Try a different browser, enable
-      hardware acceleration, or see
-      <a href="https://get.webgl.org/" target="_blank" rel="noopener noreferrer">get.webgl.org</a>
-      for troubleshooting.
+      The lava lamp is drawn entirely by a shader on your graphics chip, and
+      your browser offered neither WebGPU nor WebGL. They may be turned off, or
+      your device may not support them. Try a different browser, or turn on
+      hardware acceleration.
     </p>
   </div>
 </div>
@@ -305,11 +303,12 @@ outline: 2px solid rgba(255,255,255,0.8); outline-offset: 2px;
   <div class="credits">
     Built by <a href="https://www.geoffmyers.com" target="_blank" rel="noopener">Geoff Myers</a>.<br>
     A metaball simulation drawn by a
+    <a href="https://developer.mozilla.org/en-US/docs/Web/API/WebGPU_API" target="_blank" rel="noopener">WebGPU</a>,
     <a href="https://developer.mozilla.org/en-US/docs/Web/API/WebGL_API" target="_blank" rel="noopener">WebGL</a>
     fragment shader — no libraries, no frameworks, no data sources. Tilt and
     shake come from the browser's
     <a href="https://developer.mozilla.org/en-US/docs/Web/API/Device_orientation_events" target="_blank" rel="noopener">Device Orientation</a>
-    events. Set in
+    events. Drawn with <span id="rendererName">…</span>. Set in
     <a href="https://fonts.google.com/specimen/Outfit" target="_blank" rel="noopener">Outfit</a>
     (SIL Open Font License).
     <br><br>
@@ -321,26 +320,12 @@ outline: 2px solid rgba(255,255,255,0.8); outline-offset: 2px;
 </div>
 
 <script>
-const glCanvas = document.getElementById('gl');
-const gl = glCanvas.getContext('webgl', { alpha: false, antialias: false, powerPreference: 'high-performance' });
+const stage = document.getElementById('stage'); // holds the lamp's canvas and takes its input
 const overlayEl = document.getElementById('overlay');
 const olCtx = overlayEl.getContext('2d');
 
-if (!gl) {
-  // No WebGL context: the whole scene is a fragment shader, so there is
-  // nothing to fall back to but a readable message. Hide the controls that
-  // exist to drive a simulation that can't render.
-  document.getElementById('webglFallback').classList.add('visible');
-  document.getElementById('hint').style.display = 'none';
-  document.getElementById('menuBtn').style.display = 'none';
-}
-
-// Everything below drives or reads back from the WebGL simulation. When
-// gl is null (unsupported/disabled browser) none of it can do anything
-// useful — skip it entirely rather than let the first gl.* call throw.
-if (gl) {
-
 const MAX_BLOBS = 64;
+let lampCanvas = null; // made by newCanvas(), once per renderer start
 let W, H, DPR, PW, PH; // CSS size, DPR, physical pixel size
 
 function resize() {
@@ -348,9 +333,8 @@ function resize() {
   DPR = Math.min(window.devicePixelRatio || 1, 3); // Cap at 3x for sanity
   PW = Math.round(W * DPR);
   PH = Math.round(H * DPR);
-  glCanvas.width = PW; glCanvas.height = PH;
+  if (lampCanvas) { lampCanvas.width = PW; lampCanvas.height = PH; }
   overlayEl.width = PW; overlayEl.height = PH;
-  if (gl) gl.viewport(0, 0, PW, PH);
 }
 resize();
 window.addEventListener('resize', resize);
@@ -497,7 +481,157 @@ btnShake.addEventListener('click',async()=>{
 });
 
 // ============================================================
-// WebGL — optimized shader with per-blob bounding box skip
+// SCENE — what both renderers draw, packed once per frame
+// ============================================================
+// The layout is the WGSL `Scene` struct below; the offsets are in floats.
+const S_BG1=0, S_BG2=4, S_COLORS=8, S_BLOBS=28, S_SIZE=S_BLOBS+MAX_BLOBS*4,
+      S_MOUSE=S_SIZE+2, S_DPR=S_SIZE+4, S_MOUSE_DOWN=S_SIZE+5, S_FIELD=S_SIZE+6,
+      S_GLOW=S_SIZE+7, S_TOUCH_RADIUS=S_SIZE+8, S_NUM_BLOBS=S_SIZE+9;
+const scene = new Float32Array(S_SIZE+12); // a uniform struct's size is a multiple of 16 bytes
+
+function packScene(){
+  scene.set(palette.bg1,S_BG1);
+  scene.set(palette.bg2,S_BG2);
+  palette.colors.forEach((c,i)=>scene.set(hexToVec3(c),S_COLORS+i*4));
+  blobs.forEach((b,i)=>scene.set([b.x,b.y,b.r,Math.max(0,Math.min(1,b.temp))],S_BLOBS+i*4));
+  scene.set([PW/DPR,PH/DPR,mouse.x,mouse.y,DPR,mouse.down?1:0,config.fieldStrength,config.glowIntensity,config.touchRadius,blobs.length],S_SIZE);
+}
+
+// ============================================================
+// WebGPU — the default renderer
+// ============================================================
+// The fragment shader is the WGSL twin of the GLSL one below: change both.
+const wgslSource = `
+struct Scene {
+  bg1: vec4f,
+  bg2: vec4f,
+  colors: array<vec4f, 5>,
+  blobs: array<vec4f, ${MAX_BLOBS}>, // x,y in CSS px; z=radius CSS px; w=temp
+  size: vec2f,                       // CSS px
+  mouse: vec2f,                      // CSS px
+  dpr: f32,
+  mouseDown: f32,
+  fieldStr: f32,
+  glow: f32,
+  touchRadius: f32,
+  numBlobs: f32,
+}
+@group(0) @binding(0) var<uniform> s: Scene;
+
+@vertex fn vs(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f {
+  // One triangle that covers the whole screen.
+  return vec4f(f32(i & 1u) * 4.0 - 1.0, f32(i >> 1u) * 4.0 - 1.0, 0.0, 1.0);
+}
+
+@fragment fn fs(@builtin(position) pos: vec4f) -> @location(0) vec4f {
+  let uv = pos.xy / s.dpr; // CSS px, y down
+  let numBlobs = i32(s.numBlobs);
+  var bg = mix(s.bg1.rgb, s.bg2.rgb, uv.y / s.size.y);
+
+  // Bottom glow
+  let gd = length(uv - vec2f(s.size.x * 0.5, s.size.y + 50.0));
+  let gw = max(0.0, 1.0 - gd / (s.size.y * 0.5));
+  bg += s.colors[0].rgb * gw * gw * 0.09;
+
+  var totalField = 0.0;
+  var totalColor = vec3f(0.0);
+  var totalWeight = 0.0;
+  for (var i = 0; i < numBlobs; i++) {
+    let b = s.blobs[i];
+    let r = b.z;
+    let d = uv - b.xy;
+    if (abs(d.x) > r * 25.0 || abs(d.y) > r * 25.0) { continue; }
+    let field = (r * r * s.fieldStr) / (dot(d, d) + 1.0);
+    totalField += field;
+    if (field > 0.003) {
+      let ci = b.w * 4.0;
+      let lo = clamp(i32(floor(ci)), 0, 4);
+      totalColor += mix(s.colors[lo].rgb, s.colors[min(lo + 1, 4)].rgb, ci - f32(lo)) * field;
+      totalWeight += field;
+    }
+  }
+
+  var fc = bg;
+  if (totalField > 1.0) {
+    let intensity = clamp((totalField - 1.0) * 0.4, 0.0, 1.0);
+    let bc = min(vec3f(1.0), totalColor / totalWeight * (1.0 + intensity * s.glow));
+    let edge = smoothstep(0.85, 1.1, totalField);
+    fc = mix(bg, bc, edge * clamp(0.67 + intensity * 0.33, 0.0, 1.0));
+
+    // Specular
+    var sp = 0.0;
+    for (var i = 0; i < numBlobs; i++) {
+      let b = s.blobs[i];
+      let d = uv - b.xy;
+      if (dot(d, d) < b.z * b.z * 0.35) {
+        let hl = max(0.0, 1.0 - length(d - vec2f(-b.z * 0.3, -b.z * 0.35)) / (b.z * 0.55));
+        sp += hl * hl * (0.06 + b.w * 0.06);
+      }
+    }
+    fc += vec3f(sp);
+  }
+
+  if (s.mouseDown > 0.5) {
+    let mr = min(s.size.x, s.size.y) * 0.12 * s.touchRadius;
+    let mg = max(0.0, 1.0 - length(uv - s.mouse) / mr);
+    fc += s.colors[0].rgb * mg * mg * 0.2;
+  }
+  return vec4f(fc, 1.0);
+}`;
+
+// Resolves to a renderer, or throws if this browser can't draw the lamp with
+// WebGPU. onLost runs if the device is lost later.
+async function createWebGPURenderer(onLost){
+  if(!navigator.gpu) throw new Error('no WebGPU');
+  const adapter=await navigator.gpu.requestAdapter({powerPreference:'high-performance'});
+  if(!adapter) throw new Error('no WebGPU adapter');
+  const device=await adapter.requestDevice();
+  try{
+    const format=navigator.gpu.getPreferredCanvasFormat();
+    const module=device.createShaderModule({code:wgslSource});
+    // The async form rejects on a shader or pipeline error.
+    const pipeline=await device.createRenderPipelineAsync({
+      layout:'auto', vertex:{module}, fragment:{module,targets:[{format}]},
+    });
+    const uniforms=device.createBuffer({size:scene.byteLength,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST});
+    const bindGroup=device.createBindGroup({layout:pipeline.getBindGroupLayout(0),entries:[{binding:0,resource:{buffer:uniforms}}]});
+    const context=newCanvas().getContext('webgpu');
+    if(!context) throw new Error('no WebGPU canvas');
+    context.configure({device,format});
+
+    const renderer={
+      name:'WebGPU',
+      draw(){
+        device.queue.writeBuffer(uniforms,0,scene);
+        const encoder=device.createCommandEncoder();
+        const pass=encoder.beginRenderPass({colorAttachments:[{
+          view:context.getCurrentTexture().createView(),
+          loadOp:'clear', storeOp:'store', clearValue:[0,0,0,1],
+        }]});
+        pass.setPipeline(pipeline);
+        pass.setBindGroup(0,bindGroup);
+        pass.draw(3);
+        pass.end();
+        device.queue.submit([encoder.finish()]);
+      },
+    };
+    // Other WebGPU errors never throw, they only leave the canvas black. Draw
+    // once and ask, while falling back is still possible.
+    device.pushErrorScope('validation');
+    packScene();
+    renderer.draw();
+    const error=await device.popErrorScope();
+    if(error) throw new Error(error.message);
+    device.lost.then(()=>onLost(renderer));
+    return renderer;
+  }catch(e){
+    device.destroy();
+    throw e;
+  }
+}
+
+// ============================================================
+// WebGL — the fallback, with per-blob bounding box skip
 // ============================================================
 const vsSource = `attribute vec2 a_pos; void main(){ gl_Position=vec4(a_pos,0.0,1.0); }`;
 
@@ -592,48 +726,106 @@ void main(){
   gl_FragColor=vec4(fc,1.0);
 }`;
 
-function createShader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){console.error(gl.getShaderInfoLog(s));return null;}return s;}
+// Returns a renderer, or null if this browser has no WebGL either.
+// onLost and onRestored follow the context: iOS drops it in the background.
+function createWebGLRenderer(onLost,onRestored){
+  const canvas=newCanvas();
+  const gl=canvas.getContext('webgl',{alpha:false,antialias:false,powerPreference:'high-performance'});
+  if(!gl) return null;
 
-// GL objects live on the context, so a lost context invalidates all of
-// them. Building them in one function lets webglcontextrestored rebuild
-// from scratch instead of leaving the shader/program/buffer/uniforms
-// pointing at dead objects.
-let program, buf, aPos, U, uColors, uBlobs;
-function initGLResources(){
-  program=gl.createProgram();
-  gl.attachShader(program,createShader(gl.VERTEX_SHADER,vsSource));
-  gl.attachShader(program,createShader(gl.FRAGMENT_SHADER,fsSource));
-  gl.linkProgram(program);gl.useProgram(program);
+  function createShader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)&&!gl.isContextLost())console.error(gl.getShaderInfoLog(s));return s;}
 
-  buf=gl.createBuffer();
-  gl.bindBuffer(gl.ARRAY_BUFFER,buf);
-  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
-  aPos=gl.getAttribLocation(program,'a_pos');
-  gl.enableVertexAttribArray(aPos);gl.vertexAttribPointer(aPos,2,gl.FLOAT,false,0,0);
+  // GL objects die with a lost context, so a restored one needs them all again.
+  let U;
+  function init(){
+    const program=gl.createProgram();
+    gl.attachShader(program,createShader(gl.VERTEX_SHADER,vsSource));
+    gl.attachShader(program,createShader(gl.FRAGMENT_SHADER,fsSource));
+    gl.linkProgram(program);gl.useProgram(program);
 
-  U={};
-  ['u_resolution','u_dpr','u_bg1','u_bg2','u_numBlobs','u_mouse','u_mouseDown','u_fieldStr','u_glowInt','u_touchRadius'].forEach(n=>U[n]=gl.getUniformLocation(program,n));
-  uColors=[];for(let i=0;i<5;i++)uColors.push(gl.getUniformLocation(program,`u_colors[${i}]`));
-  uBlobs=[];for(let i=0;i<MAX_BLOBS;i++)uBlobs.push(gl.getUniformLocation(program,`u_blobs[${i}]`));
+    gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+    const aPos=gl.getAttribLocation(program,'a_pos');
+    gl.enableVertexAttribArray(aPos);gl.vertexAttribPointer(aPos,2,gl.FLOAT,false,0,0);
+
+    U={};
+    ['u_resolution','u_dpr','u_bg1','u_bg2','u_numBlobs','u_mouse','u_mouseDown','u_fieldStr','u_glowInt','u_touchRadius','u_blobs'].forEach(n=>U[n]=gl.getUniformLocation(program,n));
+    U.colors=palette.colors.map((_,i)=>gl.getUniformLocation(program,`u_colors[${i}]`));
+  }
+  init();
+
+  const renderer={
+    name:'WebGL',
+    draw(){
+      gl.viewport(0,0,PW,PH);
+      gl.uniform2f(U.u_resolution,PW,PH);
+      gl.uniform1f(U.u_dpr,scene[S_DPR]);
+      gl.uniform3fv(U.u_bg1,scene.subarray(S_BG1,S_BG1+3));
+      gl.uniform3fv(U.u_bg2,scene.subarray(S_BG2,S_BG2+3));
+      gl.uniform2fv(U.u_mouse,scene.subarray(S_MOUSE,S_MOUSE+2));
+      gl.uniform1f(U.u_mouseDown,scene[S_MOUSE_DOWN]);
+      gl.uniform1f(U.u_fieldStr,scene[S_FIELD]);
+      gl.uniform1f(U.u_glowInt,scene[S_GLOW]);
+      gl.uniform1f(U.u_touchRadius,scene[S_TOUCH_RADIUS]);
+      gl.uniform1i(U.u_numBlobs,scene[S_NUM_BLOBS]);
+      U.colors.forEach((u,i)=>gl.uniform3fv(u,scene.subarray(S_COLORS+i*4,S_COLORS+i*4+3)));
+      gl.uniform4fv(U.u_blobs,scene.subarray(S_BLOBS,S_BLOBS+MAX_BLOBS*4));
+      gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+    },
+  };
+  // preventDefault() is what lets the browser restore the context at all.
+  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();onLost(renderer);});
+  canvas.addEventListener('webglcontextrestored',()=>{init();onRestored(renderer);});
+  return renderer;
 }
-initGLResources();
 
-// --- Context loss / restoration ---
-// A lost context (GPU reset, tab backgrounding on some mobile browsers,
-// too many contexts open) must not crash the render loop: preventDefault()
-// keeps the browser from discarding the canvas outright, and the render
-// loop checks contextLost before touching any GL object. On restore, every
-// GL object above is gone and must be recreated.
-let contextLost = false;
-glCanvas.addEventListener('webglcontextlost', function(e){
-  e.preventDefault();
-  contextLost = true;
-}, false);
-glCanvas.addEventListener('webglcontextrestored', function(){
-  contextLost = false;
-  initGLResources();
-  kickLoop();
-}, false);
+// ============================================================
+// Choosing a renderer: WebGPU, then WebGL, then a message
+// ============================================================
+let renderer=null;        // null while starting, and while the GPU is lost
+let starting=false;
+let webgpuLosses=0;
+let useWebGPU=new URLSearchParams(location.search).get('renderer')!=='webgl';
+
+// A canvas keeps the first kind of context it gives out, so every start gets a
+// new one. Input listens on #stage, which stays.
+function newCanvas(){
+  lampCanvas=document.createElement('canvas');
+  lampCanvas.width=PW; lampCanvas.height=PH;
+  stage.replaceChildren(lampCanvas);
+  return lampCanvas;
+}
+
+function setRenderer(r){
+  renderer=r;
+  document.getElementById('rendererName').textContent=r.name;
+  redraw();
+}
+
+async function startRenderer(){
+  if(starting) return;
+  starting=true;
+  let next=null;
+  if(useWebGPU){
+    try{ next=await createWebGPURenderer(webgpuLost); }
+    catch(e){ console.info('Drawing with WebGL:',e.message); useWebGPU=false; }
+  }
+  next=next||createWebGLRenderer(lost=>{if(renderer===lost)renderer=null;},setRenderer);
+  starting=false;
+  if(next){ setRenderer(next); return; }
+  document.getElementById('gpuFallback').classList.add('visible');
+  document.getElementById('hint').style.display='none';
+  document.getElementById('menuBtn').style.display='none';
+}
+
+function webgpuLost(lost){
+  if(renderer!==lost) return;
+  renderer=null;
+  mouse.down=false; // the touch dies with its canvas
+  if(++webgpuLosses>=3) useWebGPU=false; // it keeps failing here
+  // iOS takes the GPU from background pages; wait until this one is shown.
+  if(!document.hidden) startRenderer();
+}
 
 // --- Blobs ---
 class Blob {
@@ -692,13 +884,14 @@ initBlobs();
 
 // --- Mouse (CSS coords) ---
 let mouse={x:0,y:0,down:false};
-glCanvas.addEventListener('mousedown',e=>{mouse.x=e.clientX;mouse.y=e.clientY;mouse.down=true;hideHint();});
-glCanvas.addEventListener('mousemove',e=>{mouse.x=e.clientX;mouse.y=e.clientY;});
-glCanvas.addEventListener('mouseup',()=>mouse.down=false);
-glCanvas.addEventListener('mouseleave',()=>mouse.down=false);
-glCanvas.addEventListener('touchstart',e=>{e.preventDefault();const t=e.touches[0];mouse.x=t.clientX;mouse.y=t.clientY;mouse.down=true;hideHint();},{passive:false});
-glCanvas.addEventListener('touchmove',e=>{e.preventDefault();const t=e.touches[0];mouse.x=t.clientX;mouse.y=t.clientY;},{passive:false});
-glCanvas.addEventListener('touchend',()=>mouse.down=false);
+stage.addEventListener('mousedown',e=>{mouse.x=e.clientX;mouse.y=e.clientY;mouse.down=true;hideHint();kickLoop();});
+stage.addEventListener('mousemove',e=>{mouse.x=e.clientX;mouse.y=e.clientY;});
+stage.addEventListener('mouseup',()=>mouse.down=false);
+stage.addEventListener('mouseleave',()=>mouse.down=false);
+stage.addEventListener('touchstart',e=>{e.preventDefault();const t=e.touches[0];mouse.x=t.clientX;mouse.y=t.clientY;mouse.down=true;hideHint();kickLoop();},{passive:false});
+stage.addEventListener('touchmove',e=>{e.preventDefault();const t=e.touches[0];mouse.x=t.clientX;mouse.y=t.clientY;},{passive:false});
+stage.addEventListener('touchend',()=>mouse.down=false);
+stage.addEventListener('touchcancel',()=>mouse.down=false);
 
 // --- Actions ---
 document.getElementById('btnHeat').addEventListener('click',()=>{blobs.forEach(b=>{b.temp=Math.min(1,b.temp+0.35);b.vy-=1.5;});});
@@ -738,8 +931,8 @@ function interactBlobs(){
 // --- Animation control: prefers-reduced-motion + background-tab pause ---
 // `manualPause` covers both: the explicit "Pause/Play Animation" button, and
 // the reduced-motion default (paused until the user opts in). `tabHidden`
-// covers document.hidden. Either one halts the rAF loop; render() itself
-// stops re-scheduling once neither condition clears on its own, so
+// covers document.hidden. Either one halts the rAF loop, except that a paused
+// lamp still moves while it is touched. frame() stops re-scheduling itself, so
 // kickLoop() is what restarts it.
 const reducedMotionQuery = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
 let manualPause = !!(reducedMotionQuery && reducedMotionQuery.matches);
@@ -747,7 +940,7 @@ let tabHidden = document.hidden;
 let loopRunning = false;
 const btnAnim = document.getElementById('btnAnim');
 
-function shouldAnimate(){ return gl && !contextLost && !manualPause && !tabHidden; }
+function shouldAnimate(){ return renderer && !tabHidden && (!manualPause || mouse.down); }
 
 function updateAnimBtn(){
   if(!btnAnim) return;
@@ -760,37 +953,44 @@ function updateAnimBtn(){
 updateAnimBtn();
 
 function kickLoop(){
-  if(!loopRunning && shouldAnimate()) requestAnimationFrame(render);
+  if(loopRunning || !shouldAnimate()) return;
+  loopRunning = true;
+  requestAnimationFrame(frame);
 }
+
+// requestAnimationFrame passes a timestamp, so render() is never handed to it
+// directly: an argument of its own would silently receive that timestamp.
+function frame(){
+  render();
+  if(shouldAnimate()) requestAnimationFrame(frame);
+  else loopRunning = false;
+}
+
+// Start the loop, or while paused draw the one frame a cleared canvas needs.
+function redraw(){
+  if(shouldAnimate()) kickLoop(); else if(!loopRunning) render();
+}
+window.addEventListener('resize', redraw); // runs after resize(), which clears both canvases
 
 if(btnAnim){
   btnAnim.addEventListener('click',()=>{
     manualPause=!manualPause;
     updateAnimBtn();
-    if(!manualPause) kickLoop(); else renderStaticFrame();
+    kickLoop();
   });
 }
 
 document.addEventListener('visibilitychange',()=>{
   tabHidden=document.hidden;
-  if(!tabHidden) kickLoop();
+  if(tabHidden) return;
+  if(!renderer && webgpuLosses) startRenderer(); else redraw();
 });
 
 // --- Render ---
 let time=0;
 
-function renderStaticFrame(){
-  // Draw exactly one frame (used when animation is paused/reduced-motion
-  // so the lamp isn't just a black rectangle) without scheduling another.
-  if(!loopRunning) render(true);
-}
-
-function render(singleFrame){
-  loopRunning = true;
-  if(contextLost){
-    loopRunning = false;
-    return;
-  }
+function render(){
+  if(!renderer) return;
   time++;
 
   // Enhanced touch interaction
@@ -823,23 +1023,8 @@ function render(singleFrame){
   interactBlobs();
   blobs.forEach(b=>b.update());
 
-  // --- GL ---
-  gl.uniform2f(U.u_resolution,PW,PH);
-  gl.uniform1f(U.u_dpr,DPR);
-  gl.uniform3fv(U.u_bg1,palette.bg1);
-  gl.uniform3fv(U.u_bg2,palette.bg2);
-  gl.uniform1i(U.u_numBlobs,blobs.length);
-  gl.uniform2f(U.u_mouse,mouse.x,mouse.y); // CSS coords
-  gl.uniform1f(U.u_mouseDown,mouse.down?1:0);
-  gl.uniform1f(U.u_fieldStr,config.fieldStrength);
-  gl.uniform1f(U.u_glowInt,config.glowIntensity);
-  gl.uniform1f(U.u_touchRadius,config.touchRadius);
-
-  const pC=palette.colors.map(hexToVec3);
-  for(let i=0;i<5;i++)gl.uniform3fv(uColors[i],pC[i]);
-  for(let i=0;i<blobs.length;i++){const b=blobs[i];gl.uniform4f(uBlobs[i],b.x,b.y,b.r,Math.max(0,Math.min(1,b.temp)));}
-
-  gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+  packScene();
+  renderer.draw();
 
   // Overlay particles (at DPR scale)
   olCtx.clearRect(0,0,PW,PH);
@@ -856,24 +1041,9 @@ function render(singleFrame){
     olCtx.fill();
   }
   olCtx.restore();
-
-  if(!singleFrame && shouldAnimate()){
-    requestAnimationFrame(render);
-  } else {
-    loopRunning = false;
-  }
 }
 
-// Always draw one frame up front (so a reduced-motion/paused start doesn't
-// just show a black canvas), then only keep looping if animation is due to
-// run.
-if(shouldAnimate()){
-  requestAnimationFrame(render);
-} else {
-  renderStaticFrame();
-}
-
-} // if (gl)
+startRenderer();
 </script>
 
 </body>
