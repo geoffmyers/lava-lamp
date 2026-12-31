@@ -1,4 +1,4 @@
-// Browser regression test: the lamp keeps drawing, a held touch heats it, each
+// Browser regression test: the lamp keeps drawing, a held touch warms and drags the wax, each
 // renderer is used where it should be, and both draw the same picture.
 // WebKit (Safari's engine; its Linux build has no WebGPU) covers the fallback.
 // Needs Playwright and both browsers:
@@ -8,8 +8,12 @@ import { chromium, webkit, devices } from 'playwright';
 
 // Served from this folder by the test itself; https because WebGPU needs it.
 const url = 'https://lava-lamp.test/';
-const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-const serve = page => page.route(`${url}**`, route => route.fulfill({ contentType: 'text/html', body: html }));
+const files = { '/': ['index.html', 'text/html'], '/fluid.js': ['fluid.js', 'text/javascript'] };
+const serve = page => page.route(`${url}**`, route => {
+  const [name, contentType] = files[new URL(route.request().url()).pathname] ?? [];
+  if (!name) return route.fulfill({ status: 404 });
+  return route.fulfill({ contentType, body: readFileSync(new URL(`../${name}`, import.meta.url), 'utf8') });
+});
 const only = process.argv[2];
 const software = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
 // Chromium can't show a WebGPU canvas without a real GPU (its GPU process dies),
@@ -28,7 +32,7 @@ const instrument = () => {
     const draw = proto[method];
     proto[method] = function (...a) { window.draws++; return draw.apply(this, a); };
   };
-  count(window.WebGLRenderingContext?.prototype, 'drawArrays');
+  count(window.WebGL2RenderingContext?.prototype, 'drawArrays');
   count(window.GPURenderPassEncoder?.prototype, 'draw');
   if (window.GPUAdapter) {
     const request = GPUAdapter.prototype.requestDevice;
@@ -77,7 +81,15 @@ for (const name of ['iPhone 13', 'iPad Mini']) {
     }, [type, touches]);
     const { width, height } = page.viewportSize();
     await touch('touchstart', [{ clientX: width / 2, clientY: height / 2 }]);
+    const waxHere = () => page.evaluate(() => {
+      let sum = 0;
+      for (let y = -10; y <= 10; y++) for (let x = -10; x <= 10; x++) sum += fluid.T[(fluid.ny / 2 + y) * fluid.nx + fluid.nx / 2 + x];
+      return sum / 441;
+    });
+    const cold = await waxHere();
     const held = await drawn(1500);
+    const warm = await waxHere();
+    check(warm > cold + 0.02, `${label}: a held touch warms the lamp there (${cold.toFixed(2)} to ${warm.toFixed(2)})`);
     check(held > 1, `${label}: draws while touched (${held} draws)`);
     await touch('touchcancel', []);
     await page.waitForTimeout(300);
@@ -92,8 +104,21 @@ for (const name of ['iPhone 13', 'iPad Mini']) {
       await page.tap('#btnAnim');
       check(await drawn(1500) > 1, `${label}: Play restarts it`);
     } else {
+      const wax = () => page.evaluate(() => fluid.waxShare());
+      const share = await wax();
+      for (const [id, more] of [['btnMore', 1], ['btnFewer', -1]]) {
+        const was = await wax();
+        await page.evaluate(id => document.getElementById(id).click(), id);
+        check((await wax() - was) * more > 0.03, `${label}: ${id} changes the amount of wax`);
+      }
+      await page.setViewportSize({ width: height, height: width });
+      await page.waitForTimeout(300);
+      const turned = await page.evaluate(() => fluid.W > fluid.H);
+      check(turned && Math.abs(await wax() - share) < 0.01, `${label}: turning the device keeps the wax`);
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(300);
       const before = await page.evaluate(() => window.draws);
-      await page.setViewportSize({ width, height: height - 80 });
+      await page.setViewportSize({ width, height: height - 20 });
       await page.waitForTimeout(400);
       check(await page.evaluate(() => window.draws) > before, `${label}: redrawn after a resize clears it`);
     }
@@ -159,7 +184,7 @@ if (!only || only === 'recovery') {
     check(used === expected && await drawing(lossy), `recovery: a lost device comes back with ${expected} (${used})`);
   }
   await lossy.evaluate(() => {
-    const ext = document.querySelector('#stage canvas').getContext('webgl').getExtension('WEBGL_lose_context');
+    const ext = document.querySelector('#stage canvas').getContext('webgl2').getExtension('WEBGL_lose_context');
     ext.loseContext();
     setTimeout(() => ext.restoreContext(), 300);
   });

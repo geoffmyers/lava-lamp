@@ -239,7 +239,7 @@ outline: 2px solid rgba(255,255,255,0.8); outline-offset: 2px;
   </div>
 </div>
 
-<div class="hint" id="hint">Tap & drag to add heat &nbsp;·&nbsp; ☰ for controls</div>
+<div class="hint" id="hint">Touch & drag to warm the wax &nbsp;·&nbsp; ☰ for controls</div>
 <div class="backdrop" id="backdrop"></div>
 
 <a class="gh-corner-link" id="ghCornerLink" href="https://github.com/geoffmyers/lava-lamp" target="_blank" rel="noopener noreferrer" aria-label="View source on GitHub">
@@ -256,7 +256,7 @@ outline: 2px solid rgba(255,255,255,0.8); outline-offset: 2px;
 <div class="gyro-toast-overlay" id="gyroOverlay"></div>
 <div class="gyro-toast" id="gyroToast">
   <h3>📱 Enable Gyroscope</h3>
-  <p>Allow motion access to tilt your device and slosh the lava around with real physics.</p>
+  <p>Allow motion access to tilt your device and pour the wax around.</p>
   <div class="gyro-toast-btns">
     <button class="gyro-toast-btn secondary" id="gyroDeny">Cancel</button>
     <button class="gyro-toast-btn primary" id="gyroAllow">Enable</button>
@@ -270,13 +270,13 @@ outline: 2px solid rgba(255,255,255,0.8); outline-offset: 2px;
   <div class="actions">
     <button class="action-btn" id="btnHeat">🔥 Heat Burst</button>
     <button class="action-btn" id="btnCool">❄️ Cool Down</button>
-    <button class="action-btn" id="btnMore">＋ Add Blobs</button>
-    <button class="action-btn" id="btnFewer">－ Remove Blobs</button>
+    <button class="action-btn" id="btnMore">＋ Add Wax</button>
+    <button class="action-btn" id="btnFewer">－ Remove Wax</button>
     <button class="action-btn" id="btnGravity">🌙 Low Gravity</button>
     <button class="action-btn" id="btnTurbulence">🌀 Turbulence</button>
     <button class="action-btn full" id="btnAnim" aria-pressed="false">⏸ Pause Animation<span class="btn-sub">Off by default if your system prefers reduced motion</span></button>
     <button class="action-btn" id="btnGyro">📱 Gyroscope<span class="btn-sub">Tilt to move gravity</span></button>
-    <button class="action-btn" id="btnShake">📳 Shake<span class="btn-sub">Shake to scatter</span></button>
+    <button class="action-btn" id="btnShake">📳 Shake<span class="btn-sub">Shake to break up the wax</span></button>
     <button class="action-btn full" id="btnReset">↺ Reset Simulation</button>
   </div>
 
@@ -284,28 +284,27 @@ outline: 2px solid rgba(255,255,255,0.8); outline-offset: 2px;
   <div class="palette-grid" id="paletteGrid"></div>
 
   <div class="section-label">Physics</div>
-  <div class="slider-group"><div class="slider-header"><span class="slider-label">Viscosity</span><span class="slider-value" id="valViscosity">0.985</span></div><input type="range" id="sliderViscosity" min="0.92" max="0.999" step="0.001" value="0.985"></div>
-  <div class="slider-group"><div class="slider-header"><span class="slider-label">Gravity</span><span class="slider-value" id="valGravity">0.030</span></div><input type="range" id="sliderGravity" min="0.000" max="0.100" step="0.002" value="0.030"></div>
-  <div class="slider-group"><div class="slider-header"><span class="slider-label">Buoyancy</span><span class="slider-value" id="valBuoyancy">0.065</span></div><input type="range" id="sliderBuoyancy" min="0.01" max="0.15" step="0.005" value="0.065"></div>
-  <div class="slider-group"><div class="slider-header"><span class="slider-label">Heat Source</span><span class="slider-value" id="valHeat">1.00</span></div><input type="range" id="sliderHeat" min="0.0" max="3.0" step="0.05" value="1.0"></div>
-  <div class="slider-group"><div class="slider-header"><span class="slider-label">Cooling Rate</span><span class="slider-value" id="valCooling">0.0018</span></div><input type="range" id="sliderCooling" min="0.0002" max="0.010" step="0.0002" value="0.0018"></div>
-  <div class="slider-group"><div class="slider-header"><span class="slider-label">Blob Repulsion</span><span class="slider-value" id="valRepulsion">0.10</span></div><input type="range" id="sliderRepulsion" min="0.01" max="0.30" step="0.01" value="0.10"></div>
-  <div class="slider-group"><div class="slider-header"><span class="slider-label">Wobble</span><span class="slider-value" id="valWobble">1.00</span></div><input type="range" id="sliderWobble" min="0.0" max="3.0" step="0.1" value="1.0"></div>
-  <div class="slider-group"><div class="slider-header"><span class="slider-label">Gyro Sensitivity</span><span class="slider-value" id="valGyroSens">1.00</span></div><input type="range" id="sliderGyroSens" min="0.2" max="3.0" step="0.1" value="1.0"></div>
-  <div class="slider-group"><div class="slider-header"><span class="slider-label">Touch Force</span><span class="slider-value" id="valTouchForce">1.50</span></div><input type="range" id="sliderTouchForce" min="0.3" max="4.0" step="0.1" value="1.5"></div>
-  <div class="slider-group"><div class="slider-header"><span class="slider-label">Touch Radius</span><span class="slider-value" id="valTouchRadius">1.00</span></div><input type="range" id="sliderTouchRadius" min="0.3" max="3.0" step="0.1" value="1.0"></div>
+  <div class="slider-group"><div class="slider-header"><span class="slider-label">Lamp Heat</span><span class="slider-value" id="valHeat">1.00</span></div><input type="range" id="sliderHeat" aria-label="Lamp Heat" min="0" max="2" step="0.05" value="1.00"></div>
+  <div class="slider-group"><div class="slider-header"><span class="slider-label">Cooling</span><span class="slider-value" id="valCooling">1.00</span></div><input type="range" id="sliderCooling" aria-label="Cooling" min="0" max="2" step="0.05" value="1.00"></div>
+  <div class="slider-group"><div class="slider-header"><span class="slider-label">Wax Thickness</span><span class="slider-value" id="valViscosity">1.00</span></div><input type="range" id="sliderViscosity" aria-label="Wax Thickness" min="0.3" max="4" step="0.1" value="1.00"></div>
+  <div class="slider-group"><div class="slider-header"><span class="slider-label">Surface Tension</span><span class="slider-value" id="valTension">1.00</span></div><input type="range" id="sliderTension" aria-label="Surface Tension" min="0.3" max="2.5" step="0.1" value="1.00"></div>
+  <div class="slider-group"><div class="slider-header"><span class="slider-label">Wax Expansion</span><span class="slider-value" id="valExpansion">1.00</span></div><input type="range" id="sliderExpansion" aria-label="Wax Expansion" min="0" max="2" step="0.05" value="1.00"></div>
+  <div class="slider-group"><div class="slider-header"><span class="slider-label">Gravity</span><span class="slider-value" id="valGravity">1.00</span></div><input type="range" id="sliderGravity" aria-label="Gravity" min="0" max="2" step="0.05" value="1.00"></div>
+  <div class="slider-group"><div class="slider-header"><span class="slider-label">Gyro Sensitivity</span><span class="slider-value" id="valGyroSens">1.00</span></div><input type="range" id="sliderGyroSens" aria-label="Gyro Sensitivity" min="0.2" max="3" step="0.1" value="1.00"></div>
+  <div class="slider-group"><div class="slider-header"><span class="slider-label">Touch Force</span><span class="slider-value" id="valTouchForce">1.00</span></div><input type="range" id="sliderTouchForce" aria-label="Touch Force" min="0.3" max="3" step="0.1" value="1.00"></div>
+  <div class="slider-group"><div class="slider-header"><span class="slider-label">Touch Radius</span><span class="slider-value" id="valTouchRadius">1.00</span></div><input type="range" id="sliderTouchRadius" aria-label="Touch Radius" min="0.3" max="2" step="0.1" value="1.00"></div>
 
   <div class="section-label">Display</div>
-  <div class="slider-group"><div class="slider-header"><span class="slider-label">Blob Field Strength</span><span class="slider-value" id="valFieldStr">2.0</span></div><input type="range" id="sliderFieldStr" min="1.0" max="4.0" step="0.1" value="2.0"></div>
-  <div class="slider-group"><div class="slider-header"><span class="slider-label">Glow Intensity</span><span class="slider-value" id="valGlow">0.70</span></div><input type="range" id="sliderGlow" min="0.0" max="1.5" step="0.05" value="0.70"></div>
+  <div class="slider-group"><div class="slider-header"><span class="slider-label">Glow</span><span class="slider-value" id="valGlow">1.00</span></div><input type="range" id="sliderGlow" aria-label="Glow" min="0" max="2" step="0.05" value="1.00"></div>
 
   <div class="section-label">Credits</div>
   <div class="credits">
     Built by <a href="https://www.geoffmyers.com" target="_blank" rel="noopener">Geoff Myers</a>.<br>
-    A metaball simulation drawn by a
+    Wax and liquid simulated as two viscous fluids that don't mix, heated from
+    below, and lit by a
     <a href="https://developer.mozilla.org/en-US/docs/Web/API/WebGPU_API" target="_blank" rel="noopener">WebGPU</a>,
     <a href="https://developer.mozilla.org/en-US/docs/Web/API/WebGL_API" target="_blank" rel="noopener">WebGL</a>
-    fragment shader — no libraries, no frameworks, no data sources. Tilt and
+    shader. No libraries, no frameworks, no data sources. Tilt and
     shake come from the browser's
     <a href="https://developer.mozilla.org/en-US/docs/Web/API/Device_orientation_events" target="_blank" rel="noopener">Device Orientation</a>
     events. Drawn with <span id="rendererName">…</span>. Set in
@@ -319,18 +318,18 @@ outline: 2px solid rgba(255,255,255,0.8); outline-offset: 2px;
   </div>
 </div>
 
+<script src="fluid.js"></script>
 <script>
 const stage = document.getElementById('stage'); // holds the lamp's canvas and takes its input
 const overlayEl = document.getElementById('overlay');
 const olCtx = overlayEl.getContext('2d');
 
-const MAX_BLOBS = 64;
 let lampCanvas = null; // made by newCanvas(), once per renderer start
 let W, H, DPR, PW, PH; // CSS size, DPR, physical pixel size
 
 function resize() {
   W = window.innerWidth; H = window.innerHeight;
-  DPR = Math.min(window.devicePixelRatio || 1, 3); // Cap at 3x for sanity
+  DPR = Math.min(window.devicePixelRatio || 1, 2); // the wax is smooth: 3x would only cost battery
   PW = Math.round(W * DPR);
   PH = Math.round(H * DPR);
   if (lampCanvas) { lampCanvas.width = PW; lampCanvas.height = PH; }
@@ -390,34 +389,32 @@ palettes.forEach((p,i) => {
     paletteIndex=i;palette=palettes[i];
     document.querySelectorAll('.palette-chip').forEach(x=>{x.classList.remove('active');x.setAttribute('aria-pressed','false');});
     c.classList.add('active');c.setAttribute('aria-pressed','true');
+    redraw();
   });
   paletteGrid.appendChild(c);
 });
 
-// --- Config ---
-const config = {
-  gravity:0.03, buoyancy:0.065, viscosity:0.985,
-  heatSource:1.0, cooling:0.0018, lowGravity:false,
-  repulsion:0.10, wobble:1.0, fieldStrength:2.0, glowIntensity:0.70,
-  gyroSensitivity:1.0, touchForce:1.5, touchRadius:1.0,
-};
+// --- Config: every slider multiplies a property of the lamp ---
+// fluid.js describes these.
+const fluidParams = { ...LavaFluid.DEFAULTS };
+const config = { gravity:1, glow:1, gyroSensitivity:1, lowGravity:false };
 
-function bindSlider(id,valId,prop,fmt){
-  const s=document.getElementById(id),v=document.getElementById(valId);
-  s.addEventListener('input',()=>{config[prop]=parseFloat(s.value);v.textContent=fmt?fmt(config[prop]):config[prop].toFixed(3);});
+const sliders = [];
+function bindSlider(name,target,prop){
+  const s=document.getElementById('slider'+name),v=document.getElementById('val'+name);
+  s.addEventListener('input',()=>{target[prop]=parseFloat(s.value);v.textContent=target[prop].toFixed(2);redraw();});
+  sliders.push(s);
 }
-bindSlider('sliderViscosity','valViscosity','viscosity');
-bindSlider('sliderGravity','valGravity','gravity');
-bindSlider('sliderBuoyancy','valBuoyancy','buoyancy');
-bindSlider('sliderHeat','valHeat','heatSource',v=>v.toFixed(2));
-bindSlider('sliderCooling','valCooling','cooling',v=>v.toFixed(4));
-bindSlider('sliderRepulsion','valRepulsion','repulsion',v=>v.toFixed(2));
-bindSlider('sliderWobble','valWobble','wobble',v=>v.toFixed(2));
-bindSlider('sliderGyroSens','valGyroSens','gyroSensitivity',v=>v.toFixed(2));
-bindSlider('sliderTouchForce','valTouchForce','touchForce',v=>v.toFixed(2));
-bindSlider('sliderTouchRadius','valTouchRadius','touchRadius',v=>v.toFixed(2));
-bindSlider('sliderFieldStr','valFieldStr','fieldStrength',v=>v.toFixed(1));
-bindSlider('sliderGlow','valGlow','glowIntensity',v=>v.toFixed(2));
+bindSlider('Heat',fluidParams,'heat');
+bindSlider('Cooling',fluidParams,'cooling');
+bindSlider('Viscosity',fluidParams,'viscosity');
+bindSlider('Tension',fluidParams,'tension');
+bindSlider('Expansion',fluidParams,'expansion');
+bindSlider('Gravity',config,'gravity');
+bindSlider('GyroSens',config,'gyroSensitivity');
+bindSlider('TouchForce',fluidParams,'touchForce');
+bindSlider('TouchRadius',fluidParams,'touchRadius');
+bindSlider('Glow',config,'glow');
 
 // ============================================================
 // GYROSCOPE
@@ -443,7 +440,7 @@ function handleMotion(e){
   const dx=a.x-lastAccel.x,dy=a.y-lastAccel.y,dz=a.z-lastAccel.z;
   if(Math.sqrt(dx*dx+dy*dy+dz*dz)>25){
     const now=Date.now();
-    if(now-lastShakeTime>500){lastShakeTime=now;blobs.forEach(b=>{b.vx+=(Math.random()-0.5)*8;b.vy+=(Math.random()-0.5)*8;b.temp=Math.min(1,b.temp+0.15);});}
+    if(now-lastShakeTime>500){lastShakeTime=now;fluid.shake(SHAKE);fluid.warm(0.1);}
   }
   lastAccel={x:a.x,y:a.y,z:a.z};
 }
@@ -481,20 +478,76 @@ btnShake.addEventListener('click',async()=>{
 });
 
 // ============================================================
-// SCENE — what both renderers draw, packed once per frame
+// THE LAMP — the fluid, and the moment of it on screen
 // ============================================================
-// The layout is the WGSL `Scene` struct below; the offsets are in floats.
-const S_BG1=0, S_BG2=4, S_COLORS=8, S_BLOBS=28, S_SIZE=S_BLOBS+MAX_BLOBS*4,
-      S_MOUSE=S_SIZE+2, S_DPR=S_SIZE+4, S_MOUSE_DOWN=S_SIZE+5, S_FIELD=S_SIZE+6,
-      S_GLOW=S_SIZE+7, S_TOUCH_RADIUS=S_SIZE+8, S_NUM_BLOBS=S_SIZE+9;
-const scene = new Float32Array(S_SIZE+12); // a uniform struct's size is a multiple of 16 bytes
+const mouse={x:0,y:0,lastX:0,lastY:0,vx:0,vy:0,down:false}; // CSS px
+let turbulenceActive=false;
+const SHAKE=250, STIR=120;
+let fluid=new LavaFluid(W,H,fluidParams);
+fluid.params=fluidParams; // shared, so the sliders act at once
 
+// The fluid advances in steps of about 1/30 s. Each frame shows a blend of the
+// last two states, so it moves smoothly at any refresh rate.
+let older, newer, shown;  // wax, temperature, thickness, halo for every cell
+let clock, newerTime;     // lamp seconds
+function showNow(){       // drop the blend: the lamp was changed by hand
+  if(!shown||shown.length!==fluid.c.length*4) [older,newer,shown]=[0,0,0].map(()=>new Float32Array(fluid.c.length*4));
+  fluid.pack(newer);
+  older.set(newer); shown.set(newer);
+  clock=newerTime=fluid.time;
+}
+showNow();
+
+function advance(seconds){
+  const p=fluid.params, unit=Math.min(W,H)/100;
+  p.gravity=config.gravity*(config.lowGravity?0.12:1);
+  fluid.gravityX=0; fluid.gravityY=1;
+  if(gyroEnabled){
+    const x=gyroGravityX*config.gyroSensitivity, y=gyroGravityY*config.gyroSensitivity;
+    const most=Math.min(1,1.5/Math.max(1e-6,Math.hypot(x,y)));
+    fluid.gravityX=x*most; fluid.gravityY=y*most;
+  }
+  fluid.stirring=turbulenceActive?STIR:0;
+  // The finger's speed, smoothed over a few frames.
+  const ease=Math.min(1,seconds*15);
+  mouse.vx+=((mouse.x-mouse.lastX)/seconds-mouse.vx)*ease; mouse.lastX=mouse.x;
+  mouse.vy+=((mouse.y-mouse.lastY)/seconds-mouse.vy)*ease; mouse.lastY=mouse.y;
+  fluid.touch=mouse.down?{x:mouse.x/unit,y:mouse.y/unit,vx:mouse.vx/unit,vy:mouse.vy/unit}:null;
+
+  clock+=seconds;
+  for(let i=0;i<2&&clock>newerTime;i++){
+    [older,newer]=[newer,older];
+    fluid.step();
+    fluid.pack(newer);
+    newerTime=fluid.time;
+  }
+  clock=Math.min(clock,newerTime); // too slow a device gets a slower lamp
+  const back=Math.min(1,(newerTime-clock)/fluid.dt);
+  for(let i=0;i<shown.length;i++) shown[i]=newer[i]+(older[i]-newer[i])*back;
+}
+
+// After a rotation or a resize that changes the lamp's shape, pour the same
+// wax into a lamp of the new one. Small changes (Safari's toolbars) only stretch it.
+function fitLamp(){
+  const change=(W/H)/(fluid.W/fluid.H);
+  if(Math.abs(Math.log(change))<0.1) return;
+  const old=fluid;
+  fluid=new LavaFluid(W,H,fluidParams);
+  fluid.params=fluidParams;
+  fluid.copyFrom(old);
+  showNow();
+}
+
+// ============================================================
+// SCENE — what both renderers draw besides the fluid
+// ============================================================
+// Ten vec4s: the WGSL `Scene` struct and the GLSL `u` array below.
+const scene = new Float32Array(40);
 function packScene(){
-  scene.set(palette.bg1,S_BG1);
-  scene.set(palette.bg2,S_BG2);
-  palette.colors.forEach((c,i)=>scene.set(hexToVec3(c),S_COLORS+i*4));
-  blobs.forEach((b,i)=>scene.set([b.x,b.y,b.r,Math.max(0,Math.min(1,b.temp))],S_BLOBS+i*4));
-  scene.set([PW/DPR,PH/DPR,mouse.x,mouse.y,DPR,mouse.down?1:0,config.fieldStrength,config.glowIntensity,config.touchRadius,blobs.length],S_SIZE);
+  scene.set(palette.bg1,0);
+  scene.set(palette.bg2,4);
+  palette.colors.forEach((c,i)=>scene.set(hexToVec3(c),8+i*4));
+  scene.set([PW/DPR,PH/DPR,mouse.x,mouse.y, DPR,mouse.down?1:0,config.glow,fluidParams.touchRadius, fluid.nx,fluid.ny],28);
 }
 
 // ============================================================
@@ -506,78 +559,101 @@ struct Scene {
   bg1: vec4f,
   bg2: vec4f,
   colors: array<vec4f, 5>,
-  blobs: array<vec4f, ${MAX_BLOBS}>, // x,y in CSS px; z=radius CSS px; w=temp
-  size: vec2f,                       // CSS px
-  mouse: vec2f,                      // CSS px
+  size: vec2f,  // CSS px
+  mouse: vec2f, // CSS px
   dpr: f32,
   mouseDown: f32,
-  fieldStr: f32,
   glow: f32,
   touchRadius: f32,
-  numBlobs: f32,
+  grid: vec2f,  // cells
+  pad: vec2f,
 }
 @group(0) @binding(0) var<uniform> s: Scene;
+@group(0) @binding(1) var fluid: texture_2d<f32>; // wax, temperature, thickness, halo
+@group(0) @binding(2) var smooth_: sampler;
 
 @vertex fn vs(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f {
   // One triangle that covers the whole screen.
   return vec4f(f32(i & 1u) * 4.0 - 1.0, f32(i >> 1u) * 4.0 - 1.0, 0.0, 1.0);
 }
 
+fn tap(q: vec2f) -> vec4f { return textureSampleLevel(fluid, smooth_, q, 0.0); }
+
+// Cubic B-spline filtering from four bilinear taps: no trace of the grid.
+fn cubic(q: vec2f) -> vec4f {
+  let p = q * s.grid - 0.5;
+  let i = floor(p);
+  let f = p - i;
+  let w0 = (1.0 - f) * (1.0 - f) * (1.0 - f) / 6.0;
+  let w1 = (4.0 - 6.0 * f * f + 3.0 * f * f * f) / 6.0;
+  let w3 = f * f * f / 6.0;
+  let g = w0 + w1;
+  let a = (i - 0.5 + w1 / g) / s.grid;
+  let b = (i + 1.5 + w3 / (1.0 - g)) / s.grid;
+  return mix(mix(tap(b), tap(vec2f(a.x, b.y)), g.x), mix(tap(vec2f(b.x, a.y)), tap(a), g.x), g.y);
+}
+
+fn ramp(t: f32) -> vec3f {
+  let x = clamp(t, 0.0, 1.0) * 4.0;
+  let i = min(i32(x), 3);
+  return mix(s.colors[i].rgb, s.colors[i + 1].rgb, x - f32(i));
+}
+
 @fragment fn fs(@builtin(position) pos: vec4f) -> @location(0) vec4f {
   let uv = pos.xy / s.dpr; // CSS px, y down
-  let numBlobs = i32(s.numBlobs);
-  var bg = mix(s.bg1.rgb, s.bg2.rgb, uv.y / s.size.y);
+  let q = uv / s.size;
+  let unit = min(s.size.x, s.size.y) / 100.0; // CSS px in one lamp unit
+  let here = cubic(q);
 
-  // Bottom glow
-  let gd = length(uv - vec2f(s.size.x * 0.5, s.size.y + 50.0));
-  let gw = max(0.0, 1.0 - gd / (s.size.y * 0.5));
-  bg += s.colors[0].rgb * gw * gw * 0.09;
+  // The liquid, lit by the bulb under the floor and by the wax itself.
+  let up = 1.0 - q.y;
+  let bulb = exp(-2.2 * up) * exp(-2.5 * (q.x - 0.5) * (q.x - 0.5));
+  let hue = ramp(here.y);
+  var col = mix(s.bg1.rgb, s.bg2.rgb, q.y);
+  col += s.colors[1].rgb * bulb * 0.26 * s.glow;
+  col += hue * clamp(here.w, 0.0, 1.0) * 0.30 * s.glow;
 
-  var totalField = 0.0;
-  var totalColor = vec3f(0.0);
-  var totalWeight = 0.0;
-  for (var i = 0; i < numBlobs; i++) {
-    let b = s.blobs[i];
-    let r = b.z;
-    let d = uv - b.xy;
-    if (abs(d.x) > r * 25.0 || abs(d.y) > r * 25.0) { continue; }
-    let field = (r * r * s.fieldStr) / (dot(d, d) + 1.0);
-    totalField += field;
-    if (field > 0.003) {
-      let ci = b.w * 4.0;
-      let lo = clamp(i32(floor(ci)), 0, 4);
-      totalColor += mix(s.colors[lo].rgb, s.colors[min(lo + 1, 4)].rgb, ci - f32(lo)) * field;
-      totalWeight += field;
-    }
-  }
+  // The wax. thickness is a parabola across a round blob, so its root is the
+  // height of the surface and gives the slope.
+  let e = 1.25 / s.grid;
+  let slope = vec2f(tap(q + vec2f(e.x, 0.0)).z - tap(q - vec2f(e.x, 0.0)).z,
+                    tap(q + vec2f(0.0, e.y)).z - tap(q - vec2f(0.0, e.y)).z) / (2.0 * e * s.size / unit);
+  let root = sqrt(max(here.z, 0.0));
+  let n = normalize(vec3f(-slope, root + 0.15));
+  let below = 0.5 + 0.5 * n.y;
+  let key = max(dot(n, normalize(vec3f(-0.45, -0.60, 0.66))), 0.0);
+  let thin = exp(-root / 5.0);
+  let rim = pow(max(1.0 - n.z, 0.0), 2.5);
+  let light = 0.34 + 0.24 * key + s.glow * ((0.12 + 0.62 * below) * (0.35 + 0.65 * exp(-1.5 * up)) + 0.22 * thin);
+  var wax = hue * light * (1.0 - 0.45 * rim * (1.0 - below));
+  wax += hue * rim * below * 0.35 * s.glow;
+  let shine = max(dot(n, normalize(vec3f(-0.30, -0.42, 0.86))), 0.0);
+  wax += vec3f(0.30 * pow(shine, 90.0) + 0.07 * pow(shine, 12.0));
+  // The boundary is a tanh of known width, which gives the distance to it.
+  let edge = clamp((here.x - 0.5) * 3.4 * unit * s.dpr + 0.5, 0.0, 1.0);
+  col = mix(col, wax, edge);
 
-  var fc = bg;
-  if (totalField > 1.0) {
-    let intensity = clamp((totalField - 1.0) * 0.4, 0.0, 1.0);
-    let bc = min(vec3f(1.0), totalColor / totalWeight * (1.0 + intensity * s.glow));
-    let edge = smoothstep(0.85, 1.1, totalField);
-    fc = mix(bg, bc, edge * clamp(0.67 + intensity * 0.33, 0.0, 1.0));
-
-    // Specular
-    var sp = 0.0;
-    for (var i = 0; i < numBlobs; i++) {
-      let b = s.blobs[i];
-      let d = uv - b.xy;
-      if (dot(d, d) < b.z * b.z * 0.35) {
-        let hl = max(0.0, 1.0 - length(d - vec2f(-b.z * 0.3, -b.z * 0.35)) / (b.z * 0.55));
-        sp += hl * hl * (0.06 + b.w * 0.06);
-      }
-    }
-    fc += vec3f(sp);
-  }
+  // The curve of the glass.
+  let side = abs(q.x * 2.0 - 1.0);
+  col *= 1.0 - 0.38 * side * side * side * side;
 
   if (s.mouseDown > 0.5) {
-    let mr = min(s.size.x, s.size.y) * 0.12 * s.touchRadius;
-    let mg = max(0.0, 1.0 - length(uv - s.mouse) / mr);
-    fc += s.colors[0].rgb * mg * mg * 0.2;
+    let g = max(0.0, 1.0 - length(uv - s.mouse) / (14.0 * unit * s.touchRadius));
+    col += s.colors[1].rgb * g * g * 0.16;
   }
-  return vec4f(fc, 1.0);
+  // A little noise, or the dark gradients show bands.
+  let noise = fract(52.9829189 * fract(dot(floor(uv * s.dpr), vec2f(0.06711056, 0.00583715))));
+  return vec4f(col + (noise - 0.5) / 255.0, 1.0);
 }`;
+
+// Half floats, which every WebGPU device can filter. Tiny values become zero.
+function toHalf(from,to){
+  const bits=new Uint32Array(from.buffer,from.byteOffset,from.length);
+  for(let i=0;i<bits.length;i++){
+    const b=bits[i], e=((b>>>23)&255)-112;
+    to[i]=e<=0?0:((b>>>16)&0x8000)|(e<<10)|((b>>>13)&1023);
+  }
+}
 
 // Resolves to a renderer, or throws if this browser can't draw the lamp with
 // WebGPU. onLost runs if the device is lost later.
@@ -594,7 +670,20 @@ async function createWebGPURenderer(onLost){
       layout:'auto', vertex:{module}, fragment:{module,targets:[{format}]},
     });
     const uniforms=device.createBuffer({size:scene.byteLength,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST});
-    const bindGroup=device.createBindGroup({layout:pipeline.getBindGroupLayout(0),entries:[{binding:0,resource:{buffer:uniforms}}]});
+    const sampler=device.createSampler({magFilter:'linear',minFilter:'linear'});
+    let texture, half, bindGroup;
+    function uploadFluid(){
+      const {nx,ny}=fluid;
+      if(!texture||texture.width!==nx||texture.height!==ny){
+        texture?.destroy();
+        texture=device.createTexture({size:[nx,ny],format:'rgba16float',usage:GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.COPY_DST});
+        half=new Uint16Array(nx*ny*4);
+        bindGroup=device.createBindGroup({layout:pipeline.getBindGroupLayout(0),entries:[
+          {binding:0,resource:{buffer:uniforms}},{binding:1,resource:texture.createView()},{binding:2,resource:sampler}]});
+      }
+      toHalf(shown,half);
+      device.queue.writeTexture({texture},half,{bytesPerRow:nx*8},[nx,ny]);
+    }
     const context=newCanvas().getContext('webgpu');
     if(!context) throw new Error('no WebGPU canvas');
     context.configure({device,format});
@@ -603,6 +692,7 @@ async function createWebGPURenderer(onLost){
       name:'WebGPU',
       draw(){
         device.queue.writeBuffer(uniforms,0,scene);
+        uploadFluid();
         const encoder=device.createCommandEncoder();
         const pass=encoder.beginRenderPass({colorAttachments:[{
           view:context.getCurrentTexture().createView(),
@@ -631,146 +721,130 @@ async function createWebGPURenderer(onLost){
 }
 
 // ============================================================
-// WebGL — the fallback, with per-blob bounding box skip
+// WebGL 2 — the fallback
 // ============================================================
-const vsSource = `attribute vec2 a_pos; void main(){ gl_Position=vec4(a_pos,0.0,1.0); }`;
+const vsSource = `#version 300 es
+void main() { gl_Position = vec4(float(gl_VertexID & 1) * 4.0 - 1.0, float(gl_VertexID >> 1) * 4.0 - 1.0, 0.0, 1.0); }`;
 
-// The shader uses physical pixel coordinates.
-// Blob positions are passed in CSS coordinates and scaled by DPR in the shader.
-const fsSource = `
+const fsSource = `#version 300 es
 precision highp float;
-uniform vec2 u_resolution; // physical pixels
-uniform float u_dpr;
-uniform vec3 u_bg1, u_bg2;
-uniform vec3 u_colors[5];
-uniform vec4 u_blobs[${MAX_BLOBS}]; // x,y in CSS coords; z=radius CSS; w=temp
-uniform int u_numBlobs;
-uniform vec2 u_mouse; // CSS coords
-uniform float u_mouseDown;
-uniform float u_fieldStr;
-uniform float u_glowInt;
-uniform float u_touchRadius;
+precision highp sampler2D;
+uniform vec4 u[10]; // the Scene struct above
+#define size u[7].xy
+#define mouse u[7].zw
+#define dpr u[8].x
+#define mouseDown u[8].y
+#define glow u[8].z
+#define touchRadius u[8].w
+#define grid u[9].xy
+uniform sampler2D fluid; // wax, temperature, thickness, halo
+out vec4 color;
 
-void main(){
-  vec2 uv = gl_FragCoord.xy / u_dpr; // convert to CSS coords
-  uv.y = (u_resolution.y / u_dpr) - uv.y;
+vec4 tap(vec2 q) { return textureLod(fluid, q, 0.0); }
 
-  float cssH = u_resolution.y / u_dpr;
-  float cssW = u_resolution.x / u_dpr;
-  float t = uv.y / cssH;
-  vec3 bg = mix(u_bg1, u_bg2, t);
+// Cubic B-spline filtering from four bilinear taps: no trace of the grid.
+vec4 cubic(vec2 q) {
+  vec2 p = q * grid - 0.5;
+  vec2 i = floor(p);
+  vec2 f = p - i;
+  vec2 w0 = (1.0 - f) * (1.0 - f) * (1.0 - f) / 6.0;
+  vec2 w1 = (4.0 - 6.0 * f * f + 3.0 * f * f * f) / 6.0;
+  vec2 w3 = f * f * f / 6.0;
+  vec2 g = w0 + w1;
+  vec2 a = (i - 0.5 + w1 / g) / grid;
+  vec2 b = (i + 1.5 + w3 / (1.0 - g)) / grid;
+  return mix(mix(tap(b), tap(vec2(a.x, b.y)), g.x), mix(tap(vec2(b.x, a.y)), tap(a), g.x), g.y);
+}
 
-  // Bottom glow
-  float gd = length(uv - vec2(cssW*0.5, cssH+50.0));
-  float gw = max(0.0, 1.0 - gd/(cssH*0.5));
-  bg += u_colors[0]*gw*gw*0.09;
+vec3 ramp(float t) {
+  float x = clamp(t, 0.0, 1.0) * 4.0;
+  int i = min(int(x), 3);
+  return mix(u[2 + i].rgb, u[3 + i].rgb, x - float(i));
+}
 
-  float totalField = 0.0;
-  vec3 totalColor = vec3(0.0);
-  float totalWeight = 0.0;
+void main() {
+  vec2 uv = vec2(gl_FragCoord.x / dpr, size.y - gl_FragCoord.y / dpr); // CSS px, y down
+  vec2 q = uv / size;
+  float unit = min(size.x, size.y) / 100.0; // CSS px in one lamp unit
+  vec4 here = cubic(q);
 
-  for(int i=0;i<${MAX_BLOBS};i++){
-    if(i>=u_numBlobs) break;
-    vec4 b = u_blobs[i];
-    float r = b.z;
-    // Early exit: skip blobs too far away. Max influence radius ~r*sqrt(fieldStr/threshold)
-    // With threshold=0.003 and fieldStr=2..4, cutoff ~ r*sqrt(4/0.003) ~ r*36
-    // Use a generous cutoff of r*25 to avoid visible popping
-    float cutoff = r * 25.0;
-    vec2 d = uv - b.xy;
-    if(abs(d.x)>cutoff || abs(d.y)>cutoff) continue;
+  // The liquid, lit by the bulb under the floor and by the wax itself.
+  float up = 1.0 - q.y;
+  float bulb = exp(-2.2 * up) * exp(-2.5 * (q.x - 0.5) * (q.x - 0.5));
+  vec3 hue = ramp(here.y);
+  vec3 col = mix(u[0].rgb, u[1].rgb, q.y);
+  col += u[3].rgb * bulb * 0.26 * glow;
+  col += hue * clamp(here.w, 0.0, 1.0) * 0.30 * glow;
 
-    float distSq = dot(d,d);
-    float field = (r*r*u_fieldStr) / (distSq+1.0);
-    totalField += field;
-    if(field > 0.003){
-      float ci = b.w * 4.0;
-      int lo=int(floor(ci)); float frac=ci-float(lo);
-      vec3 cLo,cHi;
-      if(lo<=0) cLo=u_colors[0]; else if(lo==1) cLo=u_colors[1]; else if(lo==2) cLo=u_colors[2]; else if(lo==3) cLo=u_colors[3]; else cLo=u_colors[4];
-      int hi=lo+1;
-      if(hi<=0) cHi=u_colors[0]; else if(hi==1) cHi=u_colors[1]; else if(hi==2) cHi=u_colors[2]; else if(hi==3) cHi=u_colors[3]; else cHi=u_colors[4];
-      totalColor += mix(cLo,cHi,frac)*field;
-      totalWeight += field;
-    }
+  // The wax. thickness is a parabola across a round blob, so its root is the
+  // height of the surface and gives the slope.
+  vec2 e = 1.25 / grid;
+  vec2 slope = vec2(tap(q + vec2(e.x, 0.0)).z - tap(q - vec2(e.x, 0.0)).z,
+                    tap(q + vec2(0.0, e.y)).z - tap(q - vec2(0.0, e.y)).z) / (2.0 * e * size / unit);
+  float root = sqrt(max(here.z, 0.0));
+  vec3 n = normalize(vec3(-slope, root + 0.15));
+  float below = 0.5 + 0.5 * n.y;
+  float key = max(dot(n, normalize(vec3(-0.45, -0.60, 0.66))), 0.0);
+  float thin = exp(-root / 5.0);
+  float rim = pow(max(1.0 - n.z, 0.0), 2.5);
+  float light = 0.34 + 0.24 * key + glow * ((0.12 + 0.62 * below) * (0.35 + 0.65 * exp(-1.5 * up)) + 0.22 * thin);
+  vec3 wax = hue * light * (1.0 - 0.45 * rim * (1.0 - below));
+  wax += hue * rim * below * 0.35 * glow;
+  float shine = max(dot(n, normalize(vec3(-0.30, -0.42, 0.86))), 0.0);
+  wax += vec3(0.30 * pow(shine, 90.0) + 0.07 * pow(shine, 12.0));
+  // The boundary is a tanh of known width, which gives the distance to it.
+  float edge = clamp((here.x - 0.5) * 3.4 * unit * dpr + 0.5, 0.0, 1.0);
+  col = mix(col, wax, edge);
+
+  // The curve of the glass.
+  float side = abs(q.x * 2.0 - 1.0);
+  col *= 1.0 - 0.38 * side * side * side * side;
+
+  if (mouseDown > 0.5) {
+    float g = max(0.0, 1.0 - length(uv - mouse) / (14.0 * unit * touchRadius));
+    col += u[3].rgb * g * g * 0.16;
   }
-
-  vec3 fc = bg;
-  if(totalField > 1.0){
-    vec3 bc = totalColor/totalWeight;
-    float intensity = clamp((totalField-1.0)*0.4, 0.0, 1.0);
-    bc = min(vec3(1.0), bc*(1.0+intensity*u_glowInt));
-    float edge = smoothstep(0.85,1.1,totalField);
-    fc = mix(bg, bc, edge*clamp(0.67+intensity*0.33,0.0,1.0));
-
-    // Specular
-    float sp=0.0;
-    for(int i=0;i<${MAX_BLOBS};i++){
-      if(i>=u_numBlobs) break;
-      vec4 b=u_blobs[i];
-      vec2 d=uv-b.xy;
-      if(dot(d,d)<b.z*b.z*0.35){
-        float hl=max(0.0,1.0-length(uv-(b.xy+vec2(-b.z*0.3,-b.z*0.35)))/(b.z*0.55));
-        sp+=hl*hl*(0.06+b.w*0.06);
-      }
-    }
-    fc+=vec3(sp);
-  }
-
-  if(u_mouseDown>0.5){
-    float mr=min(cssW,cssH)*0.12*u_touchRadius;
-    float mg=max(0.0,1.0-length(uv-u_mouse)/mr);
-    fc+=u_colors[0]*mg*mg*0.2;
-  }
-
-  gl_FragColor=vec4(fc,1.0);
+  // A little noise, or the dark gradients show bands.
+  float noise = fract(52.9829189 * fract(dot(floor(uv * dpr), vec2(0.06711056, 0.00583715))));
+  color = vec4(col + (noise - 0.5) / 255.0, 1.0);
 }`;
 
-// Returns a renderer, or null if this browser has no WebGL either.
+// Returns a renderer, or null if this browser has no WebGL 2 either.
 // onLost and onRestored follow the context: iOS drops it in the background.
 function createWebGLRenderer(onLost,onRestored){
   const canvas=newCanvas();
-  const gl=canvas.getContext('webgl',{alpha:false,antialias:false,powerPreference:'high-performance'});
+  const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,powerPreference:'high-performance'});
   if(!gl) return null;
 
   function createShader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)&&!gl.isContextLost())console.error(gl.getShaderInfoLog(s));return s;}
 
   // GL objects die with a lost context, so a restored one needs them all again.
-  let U;
+  let sceneAt, cells;
   function init(){
     const program=gl.createProgram();
     gl.attachShader(program,createShader(gl.VERTEX_SHADER,vsSource));
     gl.attachShader(program,createShader(gl.FRAGMENT_SHADER,fsSource));
     gl.linkProgram(program);gl.useProgram(program);
+    sceneAt=gl.getUniformLocation(program,'u');
 
-    gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
-    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
-    const aPos=gl.getAttribLocation(program,'a_pos');
-    gl.enableVertexAttribArray(aPos);gl.vertexAttribPointer(aPos,2,gl.FLOAT,false,0,0);
-
-    U={};
-    ['u_resolution','u_dpr','u_bg1','u_bg2','u_numBlobs','u_mouse','u_mouseDown','u_fieldStr','u_glowInt','u_touchRadius','u_blobs'].forEach(n=>U[n]=gl.getUniformLocation(program,n));
-    U.colors=palette.colors.map((_,i)=>gl.getUniformLocation(program,`u_colors[${i}]`));
+    gl.bindTexture(gl.TEXTURE_2D,gl.createTexture()); // unit 0, the sampler's default
+    for(const [k,v] of [['MIN_FILTER','LINEAR'],['MAG_FILTER','LINEAR'],['WRAP_S','CLAMP_TO_EDGE'],['WRAP_T','CLAMP_TO_EDGE']])
+      gl.texParameteri(gl.TEXTURE_2D,gl['TEXTURE_'+k],gl[v]);
+    cells=0;
   }
   init();
 
   const renderer={
     name:'WebGL',
     draw(){
+      const {nx,ny}=fluid;
+      if(cells!==nx*65536+ny){
+        gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA16F,nx,ny,0,gl.RGBA,gl.FLOAT,shown);
+        cells=nx*65536+ny;
+      }else gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,nx,ny,gl.RGBA,gl.FLOAT,shown);
       gl.viewport(0,0,PW,PH);
-      gl.uniform2f(U.u_resolution,PW,PH);
-      gl.uniform1f(U.u_dpr,scene[S_DPR]);
-      gl.uniform3fv(U.u_bg1,scene.subarray(S_BG1,S_BG1+3));
-      gl.uniform3fv(U.u_bg2,scene.subarray(S_BG2,S_BG2+3));
-      gl.uniform2fv(U.u_mouse,scene.subarray(S_MOUSE,S_MOUSE+2));
-      gl.uniform1f(U.u_mouseDown,scene[S_MOUSE_DOWN]);
-      gl.uniform1f(U.u_fieldStr,scene[S_FIELD]);
-      gl.uniform1f(U.u_glowInt,scene[S_GLOW]);
-      gl.uniform1f(U.u_touchRadius,scene[S_TOUCH_RADIUS]);
-      gl.uniform1i(U.u_numBlobs,scene[S_NUM_BLOBS]);
-      U.colors.forEach((u,i)=>gl.uniform3fv(u,scene.subarray(S_COLORS+i*4,S_COLORS+i*4+3)));
-      gl.uniform4fv(U.u_blobs,scene.subarray(S_BLOBS,S_BLOBS+MAX_BLOBS*4));
-      gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+      gl.uniform4fv(sceneAt,scene);
+      gl.drawArrays(gl.TRIANGLES,0,3);
     },
   };
   // preventDefault() is what lets the browser restore the context at all.
@@ -827,106 +901,44 @@ function webgpuLost(lost){
   if(!document.hidden) startRenderer();
 }
 
-// --- Blobs ---
-class Blob {
-  constructor(x,y,r,temp){
-    this.x=x;this.y=y;
-    this.vx=(Math.random()-0.5)*0.8;this.vy=(Math.random()-0.5)*0.8;
-    this.r=r;this.baseR=r;
-    this.temp=temp??(0.2+Math.random()*0.6);
-    this.phase=Math.random()*Math.PI*2;
-    this.wobbleSpeed=0.01+Math.random()*0.018;
-  }
-  update(){
-    this.phase+=this.wobbleSpeed;
-    const gravStr=config.lowGravity?config.gravity*0.12:config.gravity;
-    let gx=0, gy=-config.buoyancy*this.temp+gravStr;
-    if(gyroEnabled){
-      const s=config.gyroSensitivity;
-      gx=gyroGravityX*gravStr*3.0*s;
-      gy=gyroGravityY*gravStr*3.0*s+(-config.buoyancy*this.temp);
-    }
-    this.vx+=gx; this.vy+=gy;
-
-    const bottom=Math.max(0,(this.y-H*0.65)/(H*0.35));
-    this.temp+=bottom*config.heatSource*0.009;
-    this.temp-=Math.max(0,1-this.y/(H*0.3))*0.005;
-    this.temp-=config.cooling;
-    this.temp=Math.max(0,Math.min(1,this.temp));
-    this.r=this.baseR*(1+this.temp*0.4);
-
-    const w=config.wobble;
-    this.vx+=Math.sin(this.phase)*0.02*w;
-    this.vy+=Math.cos(this.phase*0.7)*0.008*w;
-    this.vx+=(Math.random()-0.5)*0.01*w;
-    this.vy+=(Math.random()-0.5)*0.008*w;
-
-    const p=this.r;
-    if(this.x<p){this.vx+=0.3;this.x=p;}
-    if(this.x>W-p){this.vx-=0.3;this.x=W-p;}
-    if(this.y>H-p){this.vy*=-0.25;this.y=H-p;this.temp+=0.04;}
-    if(this.y<p){this.vy*=-0.25;this.y=p;this.temp-=0.04;}
-
-    this.vx*=config.viscosity;this.vy*=config.viscosity;
-    this.x+=this.vx;this.y+=this.vy;
-  }
+// --- Pointer (CSS coords) ---
+function press(p){
+  mouse.x=mouse.lastX=p.clientX; mouse.y=mouse.lastY=p.clientY;
+  mouse.vx=mouse.vy=0; mouse.down=true;
+  hideHint(); kickLoop();
 }
-
-let blobs=[];
-function blobCount(){return Math.max(14,Math.round((W*H)/28000));}
-function initBlobs(){blobs=[];for(let i=0,n=blobCount();i<n;i++)spawnBlob();}
-function spawnBlob(x,y){
-  if(blobs.length>=MAX_BLOBS)return;
-  const bx=x??(W*0.05+Math.random()*W*0.9),by=y??(H*0.1+Math.random()*H*0.8),m=Math.min(W,H);
-  blobs.push(new Blob(bx,by,m*0.022+Math.random()*m*0.042,0.2+Math.random()*0.6));
-}
-initBlobs();
-
-// --- Mouse (CSS coords) ---
-let mouse={x:0,y:0,down:false};
-stage.addEventListener('mousedown',e=>{mouse.x=e.clientX;mouse.y=e.clientY;mouse.down=true;hideHint();kickLoop();});
-stage.addEventListener('mousemove',e=>{mouse.x=e.clientX;mouse.y=e.clientY;});
-stage.addEventListener('mouseup',()=>mouse.down=false);
-stage.addEventListener('mouseleave',()=>mouse.down=false);
-stage.addEventListener('touchstart',e=>{e.preventDefault();const t=e.touches[0];mouse.x=t.clientX;mouse.y=t.clientY;mouse.down=true;hideHint();kickLoop();},{passive:false});
-stage.addEventListener('touchmove',e=>{e.preventDefault();const t=e.touches[0];mouse.x=t.clientX;mouse.y=t.clientY;},{passive:false});
-stage.addEventListener('touchend',()=>mouse.down=false);
-stage.addEventListener('touchcancel',()=>mouse.down=false);
+function drag(p){ mouse.x=p.clientX; mouse.y=p.clientY; }
+function release(){ mouse.down=false; }
+stage.addEventListener('mousedown',press);
+stage.addEventListener('mousemove',drag);
+stage.addEventListener('mouseup',release);
+stage.addEventListener('mouseleave',release);
+stage.addEventListener('touchstart',e=>{e.preventDefault();press(e.touches[0]);},{passive:false});
+stage.addEventListener('touchmove',e=>{e.preventDefault();drag(e.touches[0]);},{passive:false});
+stage.addEventListener('touchend',release);
+stage.addEventListener('touchcancel',release);
 
 // --- Actions ---
-document.getElementById('btnHeat').addEventListener('click',()=>{blobs.forEach(b=>{b.temp=Math.min(1,b.temp+0.35);b.vy-=1.5;});});
-document.getElementById('btnCool').addEventListener('click',()=>{blobs.forEach(b=>{b.temp=Math.max(0,b.temp-0.35);b.vy+=0.8;});});
-document.getElementById('btnMore').addEventListener('click',()=>{for(let i=0;i<5;i++)spawnBlob();});
-document.getElementById('btnFewer').addEventListener('click',()=>{for(let i=0;i<5&&blobs.length>3;i++)blobs.pop();});
+// Each acts at once, so a paused lamp shows it too.
+function onAction(id,act){ document.getElementById(id).addEventListener('click',()=>{act();showNow();redraw();}); }
+onAction('btnHeat',()=>fluid.warm(0.35));
+onAction('btnCool',()=>fluid.warm(-0.35));
+onAction('btnMore',()=>fluid.addWax(0.04));
+onAction('btnFewer',()=>fluid.addWax(-0.04));
 
 const btnGravity=document.getElementById('btnGravity');
 btnGravity.addEventListener('click',()=>{config.lowGravity=!config.lowGravity;btnGravity.classList.toggle('active',config.lowGravity);});
 
-let turbulenceActive=false;
 const btnTurbulence=document.getElementById('btnTurbulence');
 btnTurbulence.addEventListener('click',()=>{turbulenceActive=!turbulenceActive;btnTurbulence.classList.toggle('active',turbulenceActive);});
 
-document.getElementById('btnReset').addEventListener('click',()=>{
-  Object.assign(config,{gravity:0.03,buoyancy:0.065,viscosity:0.985,heatSource:1.0,cooling:0.0018,repulsion:0.10,wobble:1.0,fieldStrength:2.0,glowIntensity:0.70,gyroSensitivity:1.0,touchForce:1.5,touchRadius:1.0,lowGravity:false});
-  btnGravity.classList.remove('active');turbulenceActive=false;btnTurbulence.classList.remove('active');
-  const d={sliderViscosity:0.985,sliderGravity:0.03,sliderBuoyancy:0.065,sliderHeat:1.0,sliderCooling:0.0018,sliderRepulsion:0.10,sliderWobble:1.0,sliderGyroSens:1.0,sliderTouchForce:1.5,sliderTouchRadius:1.0,sliderFieldStr:2.0,sliderGlow:0.70};
-  const f={valViscosity:'0.985',valGravity:'0.030',valBuoyancy:'0.065',valHeat:'1.00',valCooling:'0.0018',valRepulsion:'0.10',valWobble:'1.00',valGyroSens:'1.00',valTouchForce:'1.50',valTouchRadius:'1.00',valFieldStr:'2.0',valGlow:'0.70'};
-  Object.entries(d).forEach(([k,v])=>document.getElementById(k).value=v);
-  Object.entries(f).forEach(([k,v])=>document.getElementById(k).textContent=v);
-  initBlobs();
+onAction('btnReset',()=>{
+  Object.assign(fluidParams,LavaFluid.DEFAULTS);
+  config.lowGravity=turbulenceActive=false;
+  btnGravity.classList.remove('active');btnTurbulence.classList.remove('active');
+  sliders.forEach(s=>{s.value=s.defaultValue;s.dispatchEvent(new Event('input'));});
+  fluid.reset();
 });
-
-// --- Blob interaction ---
-function interactBlobs(){
-  for(let i=0;i<blobs.length;i++){for(let j=i+1;j<blobs.length;j++){
-    const a=blobs[i],b=blobs[j],dx=b.x-a.x,dy=b.y-a.y,dSq=dx*dx+dy*dy,mD=(a.r+b.r)*0.85;
-    if(dSq<mD*mD&&dSq>0){
-      const dist=Math.sqrt(dSq),f=(mD-dist)/mD*config.repulsion,nx=dx/dist,ny=dy/dist;
-      a.vx-=nx*f;a.vy-=ny*f;b.vx+=nx*f;b.vy+=ny*f;
-      const td=(b.temp-a.temp)*0.02;a.temp+=td;b.temp-=td;
-    }
-  }}
-}
 
 // --- Animation control: prefers-reduced-motion + background-tab pause ---
 // `manualPause` covers both: the explicit "Pause/Play Animation" button, and
@@ -952,25 +964,29 @@ function updateAnimBtn(){
 }
 updateAnimBtn();
 
+let lastFrame = 0;
 function kickLoop(){
   if(loopRunning || !shouldAnimate()) return;
   loopRunning = true;
+  lastFrame = 0;
   requestAnimationFrame(frame);
 }
 
-// requestAnimationFrame passes a timestamp, so render() is never handed to it
-// directly: an argument of its own would silently receive that timestamp.
-function frame(){
-  render();
+function frame(now){
+  // The first frame after a stop has no length; a long gap is not caught up.
+  const seconds = lastFrame ? Math.min(0.1, Math.max(0.001, (now-lastFrame)/1000)) : 1/60;
+  lastFrame = now;
+  if(renderer) advance(seconds);
+  render(seconds);
   if(shouldAnimate()) requestAnimationFrame(frame);
   else loopRunning = false;
 }
 
-// Start the loop, or while paused draw the one frame a cleared canvas needs.
+// Start the loop, or while paused draw the one frame a change needs.
 function redraw(){
-  if(shouldAnimate()) kickLoop(); else if(!loopRunning) render();
+  if(shouldAnimate()) kickLoop(); else if(!loopRunning) render(0);
 }
-window.addEventListener('resize', redraw); // runs after resize(), which clears both canvases
+window.addEventListener('resize', ()=>{ fitLamp(); redraw(); }); // after resize(), which clears both canvases
 
 if(btnAnim){
   btnAnim.addEventListener('click',()=>{
@@ -987,60 +1003,23 @@ document.addEventListener('visibilitychange',()=>{
 });
 
 // --- Render ---
-let time=0;
+// Dust that drifts with the liquid. Positions are shares of the window.
+const motes=Array.from({length:18},()=>({x:Math.random(),y:Math.random(),r:0.4+Math.random()*0.7,a:0.03+Math.random()*0.07}));
 
-function render(){
+function render(seconds){
   if(!renderer) return;
-  time++;
-
-  // Enhanced touch interaction
-  if(mouse.down){
-    const baseRadius=Math.min(W,H)*0.12*config.touchRadius;
-    const force=config.touchForce;
-    blobs.forEach(b=>{
-      const dx=b.x-mouse.x,dy=b.y-mouse.y,dist=Math.sqrt(dx*dx+dy*dy);
-      if(dist<baseRadius){
-        const proximity=1-dist/baseRadius;
-        // Heat: stronger and more immediate
-        b.temp=Math.min(1,b.temp+0.04*proximity*force);
-        // Push: strong radial force
-        if(dist>1){
-          const pushStr=0.5*force*proximity;
-          b.vx+=(dx/dist)*pushStr;
-          b.vy+=(dy/dist)*pushStr;
-        }
-        // Swirl: tangential component for organic feel
-        if(dist>5){
-          b.vx+=(-dy/dist)*0.08*force*proximity;
-          b.vy+=(dx/dist)*0.08*force*proximity;
-        }
-      }
-    });
-  }
-
-  if(turbulenceActive) blobs.forEach(b=>{b.vx+=(Math.random()-0.5)*0.4;b.vy+=(Math.random()-0.5)*0.4;});
-
-  interactBlobs();
-  blobs.forEach(b=>b.update());
-
   packScene();
   renderer.draw();
 
-  // Overlay particles (at DPR scale)
   olCtx.clearRect(0,0,PW,PH);
-  olCtx.save();
-  olCtx.scale(DPR,DPR);
-  for(let i=0;i<12;i++){
-    const seed=i*137.508;
-    const px=W*0.05+((seed*7.3+time*0.12)%(W*0.9));
-    const py=H*0.05+((seed*13.7+time*0.06)%(H*0.9));
-    const pr=0.5+Math.sin(time*0.015+seed)*0.5;
+  for(const m of motes){
+    const [u,v]=fluid.velocityAt(m.x*fluid.W,m.y*fluid.H);
+    m.x=(m.x+u*seconds/fluid.W+1)%1; m.y=(m.y+(v-0.3)*seconds/fluid.H+1)%1;
     olCtx.beginPath();
-    olCtx.arc(px,py+Math.sin(time*0.02+i)*8,Math.max(0.3,pr),0,Math.PI*2);
-    olCtx.fillStyle=`rgba(255,255,255,${(0.025+Math.sin(time*0.01+seed)*0.015).toFixed(3)})`;
+    olCtx.arc(m.x*PW,m.y*PH,m.r*DPR,0,Math.PI*2);
+    olCtx.fillStyle=`rgba(255,255,255,${m.a})`;
     olCtx.fill();
   }
-  olCtx.restore();
 }
 
 startRenderer();

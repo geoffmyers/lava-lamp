@@ -29,6 +29,8 @@ Every local file a page refers to exists, every script (inline or not) parses, a
 
 <!-- CHECKS:END -->
 
+`node tests/fluid.mjs` tests the physics and needs nothing but Node.
+
 `tests/animation.mjs` drives the page in WebKit and Chromium with
 [Playwright](https://playwright.dev/); its header says how to run it. The WebGPU
 suites need a real GPU. A change to one shader belongs in the other too, and the

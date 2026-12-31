@@ -1,86 +1,107 @@
 # Architecture
 
-The whole app is `index.html`. Its script has six parts, in file order: canvas
-sizing, the menu, palettes and sliders, motion sensors, the renderers, and
-the simulation and render loop.
+`fluid.js` is the physics and knows nothing of the page. `index.html` is the
+rest: canvas sizing, the menu, palettes and sliders, motion sensors, the
+renderers, and the loop.
+
+## The physics
+
+A lava lamp is two liquids that don't mix. `LavaFluid` keeps, for every cell of a
+grid:
+
+| Field | Meaning |
+|---|---|
+| `c` | wax fraction: 1 in the wax, 0 in the liquid, a thin smooth step between |
+| `T` | temperature: about 0 (cold) to 1 (hot) |
+| `u`, `v` | flow, from a stream function, so it can't compress |
+| `thickness`, `halo` | for the picture, and for cohesion (below) |
+
+Lengths are in units of 1/100 of the shorter side, times in seconds, and row 0
+is the top. The grid has 128 cells across the shorter side and a power of two
+along the other, so a phone gets 128 × 256.
+
+`step()` advances the lamp by up to 1/30 s, less while the flow is fast:
+
+1. **Wax** (`_phase`). A Cahn–Hilliard equation: the flow carries `c`, and wax
+   also creeps down the gradient of its chemical potential. That keeps the
+   boundary thin, lets bodies merge and split by themselves, and moves wax only
+   between neighbours, so the total never changes. The glass repels wax; the
+   floor doesn't, so the pool rests there.
+2. **Heat** (`_temperature`). Carried by the flow and conducted; added at the
+   middle of the floor, lost mostly near the top.
+3. **Flow** (`_flow`). Slow viscous flow, solved as vorticity. It is driven by
+   buoyancy (hot wax is lighter than the liquid, cold wax heavier), by surface
+   tension along the boundary, by the finger, and by stirring. Wax is thicker
+   than the liquid.
+4. **Thickness and halo** (`_sweep`). A few relaxation sweeps.
+
+The stiff linear parts (surface tension's fourth derivative, viscosity, the
+pressure solve) are done exactly with cosine and sine transforms, which is what
+allows steps this long. Transport is Lax–Wendroff, widened for diagonal flow.
+
+A flat fluid differs from a deep one in two ways that show, so two terms stand in
+for the missing direction. **Cohesion** pulls wax together over a few units: a
+round neck is squeezed apart by its own surface tension and a flat one isn't.
+**Drag** is the friction of the front and back glass, which also stops the whole
+tank from turning over as one.
+
+The constants at the top of `fluid.js` were set by eye against how lamps move, not
+measured. The sliders multiply them.
 
 ## Frame loop
 
-`frame()` runs once per animation frame, calls `render()`, and schedules the next
-frame while the lamp should move. It stops when the page is hidden, when the GPU
-is lost, and when the lamp is paused and not being touched; `kickLoop()` restarts
-it. `render()` takes no argument, because `requestAnimationFrame` would fill it
-with a timestamp. It does this:
+`frame()` runs once per animation frame: it calls `advance()` with the seconds
+since the last frame, then `render()`, and schedules the next frame while the
+lamp should move. It stops when the page is hidden, when the GPU is lost, and
+when the lamp is paused and not being touched; `kickLoop()` restarts it.
 
-1. **Touch.** While a pointer is down, every blob within the touch radius
-   (12 % of the shorter screen side × *Touch Radius*) gains heat, is pushed
-   directly away from the pointer, and gets a small sideways push that makes
-   the wax swirl. All three scale with closeness and *Touch Force*.
-2. **Turbulence**, if on, adds a random kick to every blob.
-3. **Blob pairs** (`interactBlobs`). Two blobs closer than 85 % of their summed
-   radii push apart in proportion to the overlap × *Blob Repulsion*, and move 2 %
-   of their temperature difference towards each other.
-4. **Each blob** (`Blob.update`):
-   - Force: gravity down, and buoyancy up in proportion to temperature. With the
-     gyroscope on, gravity instead points where the device leans, scaled by
-     *Gyro Sensitivity*.
-   - Heat: gained in the bottom 35 % of the screen (× *Heat Source*), lost in the
-     top 30 %, and lost everywhere at the *Cooling Rate*; kept within 0–1.
-   - Size: the radius grows by up to 40 % with temperature.
-   - Wobble: a slow sine drift plus noise, × *Wobble*.
-   - Walls: the sides push blobs back in; the floor and ceiling bounce them,
-     warming them at the floor and cooling them at the ceiling.
-   - Motion: velocity is multiplied by *Viscosity* (damping), then applied.
-5. **Scene.** The palette, pointer, sliders and every blob's `(x, y, r, t)`
-   are packed into one `Float32Array` (`packScene`) for the renderer, which draws one full-screen quad.
-6. **Overlay.** A 2D canvas above the lamp's canvas draws twelve faint drifting
-   motes.
-
-Nothing uses the frame time, so the simulation runs faster on a high-refresh
-display.
+- `advance()` hands gravity, stirring and the finger to the fluid, steps it at
+  most twice, and blends its last two states into `shown`. The blend keeps the
+  motion smooth at any refresh rate. A device too slow to keep up gets a slower
+  lamp, not a jerky one.
+- `render()` packs the palette, pointer and sizes into `scene`, asks the renderer
+  to draw it with `shown`, and moves the dust on the 2D canvas above.
+- `showNow()` drops the blend after a change made by hand (a heat burst, more wax),
+  so a paused lamp shows it too.
 
 ## Renderers
 
-`startRenderer()` tries WebGPU first, then WebGL, then shows a message. Both
-renderers draw the same packed scene with the same shader, written once in WGSL
+`startRenderer()` tries WebGPU first, then WebGL 2, then shows a message. Both
+renderers draw the same scene and fluid texture with the same shader, written once in WGSL
 and once in GLSL; a change to one belongs in the other.
 
 - **WebGPU** is used only once it has drawn a frame without a validation error,
   since most WebGPU errors otherwise leave a black canvas and no exception. A
   lost device is replaced, after the page is visible again if it was hidden.
   After three losses the lamp stays on WebGL.
-- **WebGL** rebuilds its program when the browser restores a lost context.
+- **WebGL 2** rebuilds its program and texture when the browser restores a lost context.
 
 A canvas keeps the first kind of context it gives out, so each start makes a new
 canvas inside `#stage`, which holds the touch and mouse listeners.
 
 ## The shader
 
-The fragment shader works in CSS pixels: it divides `gl_FragCoord` by the device
-pixel ratio (WGSL's `position`, which already runs downward), so blob positions from the simulation need no conversion.
+The fluid arrives as one small half-float texture (`c`, `T`, thickness, halo).
+The shader works in CSS pixels with y down, reads it with cubic filtering so
+the grid doesn't show, and then:
 
-For each pixel it:
-
-- starts from a vertical gradient between the palette's two background colours,
-  plus a glow rising from the bottom edge;
-- sums each blob's field `r² × strength / (d² + 1)`, skipping blobs more than
-  25 radii away in either axis. Blobs contributing more than 0.003 also add
-  their colour, picked from the palette's five colours by temperature;
-- where the total field passes 1, blends from the background to the weighted
-  blob colour with a smooth edge between 0.85 and 1.1, and brightens it by how
-  far the field is over 1 × *Glow Intensity*;
-- adds a highlight near the upper left of each blob it is inside, and a glow
-  under a pressed pointer.
-
-WebGL 1 has no dynamic loop bounds, so the loop runs to the constant 64
-(`MAX_BLOBS`) and breaks at `u_numBlobs`. The same constant caps **Add Blobs**.
+- colours the liquid with the palette's background, the bulb's glow from the
+  floor, and the halo around the wax;
+- finds the wax surface. Thickness solves a Poisson equation inside the wax,
+  so across a round blob it is a parabola and its square root is a sphere's
+  height, which gives a normal for any shape;
+- colours the wax from the palette by temperature and lights it: mostly from
+  below, more where it is thin, with a highlight at the upper left;
+- turns `c` into a distance from the boundary for a sharp, smooth edge;
+- darkens the sides like curved glass, adds the glow under a pressed pointer,
+  and adds a little noise so that dark gradients show no bands.
 
 ## Sizing
 
-`resize()` sets both canvases' backing stores to the window size × the device
-pixel ratio, capped at 3. The starting blob
-count is the window area ÷ 28 000 px², at least 14, so a phone gets fewer blobs
-than a desktop monitor.
+`resize()` sets both canvases to the window size × the device pixel ratio, capped
+at 2. When the window's shape changes by more than about 10 %, `fitLamp()` pours the same
+wax into a lamp of the new shape; smaller changes, such as Safari's
+toolbars, only stretch it.
 
 ## Motion sensors
 
@@ -98,6 +119,6 @@ allows the request from a tap. Elsewhere the listeners are added directly.
 
 | File | Purpose |
 |---|---|
-| `_headers` | `Content-Security-Policy` allows inline script and styles (the app is one file) and Google Fonts; nothing else loads. Plus `nosniff`, `DENY` framing and a referrer policy |
+| `_headers` | `Content-Security-Policy` allows inline script and styles (the page's own), `fluid.js`, and Google Fonts; nothing else loads. Plus `nosniff`, `DENY` framing and a referrer policy |
 | `wrangler.toml` | Worker `lava-lamp`, custom domain, `assets.directory = "./"` |
 | `.assetsignore` | Keeps `wrangler.toml`, the repository docs and `docs/` off the site |
